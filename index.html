@@ -131,6 +131,14 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:.6rem}
 
 .progress-wrap{background:var(--bg);border-radius:999px;height:8px;overflow:hidden;margin:.4rem 0}
 .progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px;transition:width .3s;width:0%}
+#metricsChart{width:100%;height:120px;background:var(--bg);border-radius:6px}
+.chart-legend{display:flex;flex-wrap:wrap;gap:.5rem;font-size:.62rem;color:var(--muted);margin:.3rem 0}
+.chart-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px;vertical-align:middle}
+#confMatrix{margin-top:.4rem;overflow-x:auto}
+.cm{border-collapse:collapse;font-size:.6rem;font-family:monospace}
+.cm th,.cm td{padding:2px 4px;text-align:center;border:1px solid var(--border)}
+.cm th{color:var(--muted);font-weight:600;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm td.diag{outline:1px solid var(--green);outline-offset:-1px}
 #trainLog{font-size:.68rem;font-family:monospace;max-height:110px;overflow-y:auto;background:var(--bg);border-radius:6px;padding:.4rem;color:var(--muted);white-space:pre-wrap}
 
 /* AR overlay (dom-overlay root) */
@@ -138,6 +146,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:.6rem}
 #xrOverlay.on{display:block}
 #xrCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 #xrInfo{position:absolute;bottom:1.2rem;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;border-radius:8px;padding:.35rem .8rem;font-size:.8rem;text-align:center;max-width:90%}
+.xr-exit.xr-clear{top:auto;bottom:4rem}
 .xr-exit{position:absolute;top:1rem;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;border:1px solid var(--accent);border-radius:8px;padding:.4rem 1rem;font-size:.85rem;cursor:pointer;pointer-events:auto}
 
 .trail-canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
@@ -206,6 +215,8 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:.6rem}
     <div class="sb-sec">
       <h3>Моя модель</h3>
       <div class="toggle-row"><label>Застосувати до детекцій</label><button class="toggle" id="togCustom"></button></div>
+      <div class="ctrl-row" style="margin-top:.3rem"><label>Поріг «невідомо»</label><span id="unkV">0.60</span></div>
+      <input type="range" id="unkS" min="30" max="95" value="60">
       <p id="customStatus" class="note">Натренуйте модель у вкладці 🧠</p>
     </div>
     <div class="sb-sec">
@@ -335,9 +346,10 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:.6rem}
       <input class="label-input" id="classLabel" placeholder="Назва класу (напр: my_cup)" value="object">
       <div class="toggle-row"><label>Кроп об'єкта YOLO</label><button class="toggle on" id="togCrop"></button></div>
       <div class="toggle-row"><label>Online-навчання</label><button class="toggle on" id="togOnline"></button></div>
+      <div class="toggle-row"><label>Аугментація (×6)</label><button class="toggle on" id="togAugment"></button></div>
       <button class="btn btn-primary" id="btnCapture" disabled>📸 Зберегти зразок</button>
       <button class="btn btn-secondary" id="btnClearDs">🗑 Очистити датасет</button>
-      <p class="note">Зразок — це вирізаний YOLO-об'єкт (жовта рамка), тож модель вчиться на тому ж, що бачить під час детекції. Online: після кожного зразка модель донавчається кількома епохами.</p>
+      <p class="note">Зразок — це вирізаний YOLO-об'єкт (жовта рамка), тож модель вчиться на тому ж, що бачить під час детекції. Online: після кожного зразка модель донавчається кількома епохами. Аугментація: з кожного знімка додатково робиться 6 варіантів (дзеркало, яскравість, масштаб, поворот, колір).</p>
     </div>
     <div class="sb-sec">
       <h3>Датасет (<span id="dsCount">0</span> зразків)</h3>
@@ -355,6 +367,16 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:.6rem}
       <button class="btn btn-secondary" id="btnSaveModel" disabled>💾 Зберегти модель</button>
       <button class="btn btn-secondary" id="btnLoadModel" disabled>📂 Завантажити збережену</button>
     </div>
+    <div class="sb-sec">
+      <h3>Метрики</h3>
+      <canvas id="metricsChart" width="456" height="240"></canvas>
+      <div class="chart-legend">
+        <span><i style="background:#00d4ff"></i>loss</span><span><i style="background:#f59e0b"></i>val loss</span>
+        <span><i style="background:#10b981"></i>acc</span><span><i style="background:#c084fc"></i>val acc</span>
+      </div>
+      <div id="metricsSummary" class="note">Ще не навчалась</div>
+      <div id="confMatrix"></div>
+    </div>
     <div class="sb-sec" style="flex:1">
       <h3>Лог навчання</h3>
       <div id="trainLog">Готовий до навчання…</div>
@@ -370,6 +392,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:.6rem}
 <div id="xrOverlay">
   <canvas id="xrCanvas"></canvas>
   <button class="xr-exit" id="xrExit">✕ Вийти з AR</button>
+  <button class="xr-exit xr-clear" id="xrClear">🗑 Мітки</button>
   <div id="xrInfo">AR</div>
 </div>
 
@@ -417,7 +440,8 @@ const state = {
   showCanny:false, showBlur:false, showCustom:false,
   showOverlay:true, showYoloBbox:true, showFill:false, showMasks:true, showContours:true,
   showTrackId:true, showTrail:true, showVelocity:false,
-  cropMode:true, onlineTrain:true,
+  cropMode:true, onlineTrain:true, augment:true,
+  history:{loss:[],acc:[],val_loss:[],val_acc:[]},   // для графіка метрик
   // tracker
   tracks: new Map(), nextTrackId: 1, totalTracks: 0, lostTracks: 0,
   trackLabels: new Map(),   // trackId → {probs,name,conf,idx,t} — кеш класифікації власною моделлю
@@ -516,7 +540,7 @@ mkToggle('togYoloBbox','showYoloBbox');mkToggle('togFill','showFill');
 mkToggle('togMasks','showMasks');      mkToggle('togContours','showContours');
 mkToggle('togTrackId','showTrackId');  mkToggle('togTrail','showTrail');
 mkToggle('togVelocity','showVelocity');mkToggle('togCrop','cropMode');
-mkToggle('togOnline','onlineTrain');
+mkToggle('togOnline','onlineTrain');   mkToggle('togAugment','augment');
 
 function slider(id,vid_,factor=100,fixed=2){
   const s=$(id),v=$(vid_);
@@ -526,7 +550,10 @@ slider('confS','confV'); slider('iouS','iouV');
 slider('trackIouS','trackIouV'); slider('trailAgeS','trailAgeV',1,0); slider('maxLostS','maxLostV',1,0);
 slider('canny1S','canny1V',1,0); slider('canny2S','canny2V',1,0); slider('blurS','blurV',1,0);
 slider('segMaxS','segMaxV',1,0); slider('segIterS','segIterV',1,0);
-slider('epochsS','epochsV',1,0);
+slider('epochsS','epochsV',1,0); slider('unkS','unkV');
+// Поріг «невідомо»: якщо впевненість власної моделі нижча — не вгадуємо клас
+const unknownThr = () => num('unkS')/100;
+$('unkS').addEventListener('input',()=>{ if(!state.isRunning && state.lastFrame) renderActive(state.lastFrame,state.lastDets); });
 // LR: повзунок 0..6 — прямий індекс у LR_MAP (раніше значення за замовчуванням не збігалося з підписом)
 $('lrS').addEventListener('input',function(){ $('lrV').textContent=LR_MAP[+this.value]; });
 const currentLR = () => LR_MAP[+$('lrS').value];
@@ -782,6 +809,8 @@ function drawLabel(ctx,txt,x,y,col,font='bold 12px system-ui',h=18){
 }
 
 function labelFor(det,custom){
+  if(custom && custom.conf<unknownThr())
+    return {name:`невідомо (${COCO[det.classId]||'?'})`, conf:custom.conf, col:'#94a3b8', unknown:true};
   if(custom) return {name:custom.name, conf:custom.conf, col:COLORS[(custom.idx*7+3)%COLORS.length]};
   return {name:COCO[det.classId]||`cls${det.classId}`, conf:det.conf, col:COLORS[det.classId]||'#0ff'};
 }
@@ -1143,7 +1172,7 @@ function renderTracking(src){
 
     tCtx.strokeStyle=col; tCtx.lineWidth=lw;
     tCtx.strokeRect(x1,y1,x2-x1,y2-y1);
-    if(state.showTrackId) drawLabel(tCtx,`#${id} ${COCO[tr.classId]||'?'}`,x1,y1,col,'bold 11px system-ui',16);
+    if(state.showTrackId) drawLabel(tCtx,`#${id} ${trackDisplayName(id,tr)}`,x1,y1,col,'bold 11px system-ui',16);
   });
 
   updateTrackSidebar();
@@ -1161,7 +1190,7 @@ function updateTrackSidebar(){
     const speed=Math.hypot(tr.vx,tr.vy);
     const li=document.createElement('li'); li.className='det-item';
     li.innerHTML=`<div class="det-dot" style="background:${COLORS[(id*7)%COLORS.length]}"></div>
-      <span class="det-name">#${id} ${esc(COCO[tr.classId]||'?')}</span>
+      <span class="det-name">#${id} ${esc(trackDisplayName(id,tr))}</span>
       <span class="det-conf">${tr.age}к · ${speed.toFixed(1)}px/к</span>`;
     list.appendChild(li);
   });
@@ -1335,12 +1364,17 @@ fileIn.addEventListener('change',async()=>{
 // WEBXR AR
 //  • сесія immersive-ar з WebGL-шаром (без baseLayer кадри XR не рендеряться);
 //  • 'camera-access' → XRWebGLBinding.getCameraImage → YOLO на кадрах AR-камери;
-//  • 'hit-test' → відстань до поверхні в центрі екрана (позиція об'єкта в просторі);
-//  • 'dom-overlay' → 2D-рамки поверх камери.
+//  • 'hit-test' → точка реальної поверхні під прицілом (відстань, позиція в просторі);
+//  • 'anchors' → 3D-мітки: тап по екрану закріплює підпис об'єкта в точці простору,
+//    мітка лишається на місці, коли ви рухаєте телефон (проєкція через матриці view/projection);
+//  • 'dom-overlay' → 2D-рамки та мітки поверх камери.
 // ══════════════════════════════════════════════════════
 const xr={session:null,gl:null,refSpace:null,viewerSpace:null,hitSource:null,binding:null,
           prog:null,buf:null,fb:null,fbTex:null,fbW:0,fbH:0,pixels:null,
-          frameC:makeCanvas(),busy:false,n:0,camW:0,camH:0,distance:null,wasRunning:false,hasCam:false};
+          frameC:makeCanvas(),busy:false,n:0,camW:0,camH:0,distance:null,wasRunning:false,hasCam:false,
+          hasAnchors:false, pins:[], pendingPin:false, center:null,
+          viewMat:null, projMat:null, viewerPos:null, toast:'', toastT:0};
+const XR_MAX_PINS=20;
 
 const XR_VS=`attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,1.-(p.y+1.)*.5);gl_Position=vec4(p,0.,1.);}`;
 const XR_FS=`precision mediump float;varying vec2 uv;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,uv);}`;
@@ -1363,7 +1397,7 @@ function xrInitGL(gl){
 
 // Копіює непрозору текстуру камери у звичайний canvas (через рендер у FBO + readPixels)
 function xrReadCamera(gl,camTex,w,h){
-  // Зменшуємо для швидкого readPixels: YOLO все одно працює на 640
+  // Зменшуємо для швидкого readPixels: YOLO все одно працює на 320–640
   const k=Math.min(1,640/Math.max(w,h));
   const W=Math.round(w*k), H=Math.round(h*k);
   if(xr.fbW!==W||xr.fbH!==H){
@@ -1392,6 +1426,15 @@ function xrReadCamera(gl,camTex,w,h){
   return xr.frameC;
 }
 
+// Назва об'єкта для AR: власна модель (якщо впевнена), інакше COCO
+function trackDisplayName(id,tr){
+  const cl=state.showCustom&&state.classifierReady?state.trackLabels.get(id):null;
+  if(cl && cl.conf>=unknownThr()) return cl.name;
+  return COCO[tr.classId]||'?';
+}
+
+function xrToast(msg){ xr.toast=msg; xr.toastT=performance.now(); }
+
 async function startAR(){
   if(!navigator.xr){ alert('WebXR не підтримується у цьому браузері.\nПотрібен Chrome на Android з ARCore та HTTPS.'); return; }
   const supported=await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false);
@@ -1405,7 +1448,7 @@ async function startAR(){
   try{
     const session=await navigator.xr.requestSession('immersive-ar',{
       requiredFeatures:['local'],
-      optionalFeatures:['dom-overlay','camera-access','hit-test'],
+      optionalFeatures:['dom-overlay','camera-access','hit-test','anchors'],
       domOverlay:{root:xrOverlay}
     });
     xr.session=session;
@@ -1419,8 +1462,10 @@ async function startAR(){
     xr.refSpace=await session.requestReferenceSpace('local');
 
     const feats=session.enabledFeatures||[];
-    xr.hasCam=('XRWebGLBinding' in window) && (feats.length===0||feats.includes('camera-access'));
+    const has=f=>feats.length===0||feats.includes(f);
+    xr.hasCam=('XRWebGLBinding' in window) && has('camera-access');
     xr.binding=xr.hasCam?new XRWebGLBinding(session,gl):null;
+    xr.hasAnchors=has('anchors');
     xr.hitSource=null;
     if(session.requestHitTestSource){
       try{
@@ -1430,18 +1475,47 @@ async function startAR(){
     }
     if(feats.length && !feats.includes('dom-overlay')) log('dom-overlay недоступний — рамки можуть не відображатись','warn');
 
-    xr.n=0; xr.busy=false; xr.camW=0; xr.distance=null;
+    xr.n=0; xr.busy=false; xr.camW=0; xr.distance=null; xr.pins=[]; xr.pendingPin=false;
     resetTracker();
     xrOverlay.classList.add('on');
     $('detectMode').textContent='🥽 AR';
     session.addEventListener('end',onAREnd);
+    // Тап по екрану → закріпити мітку (обробляється в наступному кадрі, де доступний hit-test)
+    session.addEventListener('select',()=>{ xr.pendingPin=true; });
     session.requestAnimationFrame(onXRFrame);
-    log(`WebXR AR запущено ✓ (camera-access: ${xr.hasCam?'так':'ні'}, hit-test: ${xr.hitSource?'так':'ні'})`);
+    log(`WebXR AR запущено ✓ (camera-access: ${xr.hasCam?'так':'ні'}, hit-test: ${xr.hitSource?'так':'ні'}, anchors: ${xr.hasAnchors?'так':'ні'})`);
   }catch(e){
     log(`WebXR: ${e.message}`,'err');
     alert('WebXR помилка: '+e.message);
     if(xr.wasRunning) startCamera().catch(()=>{});
   }
+}
+
+// Створює 3D-мітку в точці поверхні під прицілом
+function xrPlacePin(hit){
+  const pose=hit.getPose(xr.refSpace);
+  if(!pose) return;
+  const c=xr.center, q=pose.transform.position;   // DOMPointReadOnly — копіюємо поля явно
+  const pin={
+    label: c?c.name:'точка',
+    col: c?c.col:'#ffffff',
+    pos: {x:q.x,y:q.y,z:q.z},
+    anchor: null,
+    t: performance.now(),
+  };
+  // XRAnchor: ARCore стежить за точкою й уточнює її, коли карта простору оновлюється
+  if(xr.hasAnchors && hit.createAnchor){
+    hit.createAnchor().then(a=>{ pin.anchor=a; }).catch(()=>{});
+  }
+  xr.pins.push(pin);
+  while(xr.pins.length>XR_MAX_PINS){ const old=xr.pins.shift(); try{ old.anchor?.delete(); }catch(e){} }
+  xrToast(`📌 ${pin.label} — закріплено (${xr.pins.length})`);
+}
+
+function xrClearPins(){
+  xr.pins.forEach(p=>{ try{ p.anchor?.delete(); }catch(e){} });
+  xr.pins=[];
+  xrToast('Мітки очищено');
 }
 
 function onXRFrame(t,frame){
@@ -1450,13 +1524,35 @@ function onXRFrame(t,frame){
   const gl=xr.gl, layer=session.renderState.baseLayer;
   const pose=frame.getViewerPose(xr.refSpace);
 
-  // Позиція поверхні в центрі екрана → відстань від камери, м
+  if(pose){
+    const view=pose.views[0];
+    xr.viewMat=Float32Array.from(view.transform.inverse.matrix);
+    xr.projMat=Float32Array.from(view.projectionMatrix);
+    const vp=pose.transform.position; xr.viewerPos={x:vp.x,y:vp.y,z:vp.z};
+  }
+
+  // Поверхня в центрі екрана → відстань від камери, м; за потреби — нова мітка
+  let hit=null;
   if(xr.hitSource && pose){
     const hits=frame.getHitTestResults(xr.hitSource);
     if(hits.length){
-      const hp=hits[0].getPose(xr.refSpace)?.transform.position, vp=pose.transform.position;
+      hit=hits[0];
+      const hp=hit.getPose(xr.refSpace)?.transform.position, vp=pose.transform.position;
       xr.distance=hp?Math.hypot(hp.x-vp.x,hp.y-vp.y,hp.z-vp.z):null;
     } else xr.distance=null;
+  }
+  if(xr.pendingPin){
+    xr.pendingPin=false;
+    if(hit) xrPlacePin(hit);
+    else xrToast(xr.hitSource?'Поверхню не знайдено — поводіть телефоном':'hit-test недоступний');
+  }
+
+  // Оновлюємо позиції якорів (ARCore може їх уточнювати)
+  for(const p of xr.pins){
+    if(p.anchor && (!frame.trackedAnchors || frame.trackedAnchors.has(p.anchor))){
+      const ap=frame.getPose(p.anchor.anchorSpace,xr.refSpace);
+      if(ap){ const q=ap.transform.position; p.pos={x:q.x,y:q.y,z:q.z}; }
+    }
   }
 
   // Кожен 3-й кадр (і лише якщо YOLO вільна) беремо зображення камери
@@ -1469,7 +1565,7 @@ function onXRFrame(t,frame){
         xr.camW=img.width; xr.camH=img.height;
         xr.busy=true;
         runYOLO(img).then(dets=>{
-          if(dets){ state.lastDets=dets; updateTracker(dets); trackFps(); }
+          if(dets){ state.lastDets=dets; updateTracker(dets); scheduleClassify(img); trackFps(); }
         }).catch(e=>console.warn(e)).finally(()=>{ xr.busy=false; });
       }catch(e){ console.warn('XR camera',e); }
     }
@@ -1482,6 +1578,43 @@ function onXRFrame(t,frame){
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
 
   drawXROverlay();
+}
+
+// Світова точка → піксель екрана: clip = P · V · p (матриці column-major)
+function xrProject(p,W,H){
+  const m=xr.viewMat, P=xr.projMat; if(!m||!P) return null;
+  const vx=m[0]*p.x+m[4]*p.y+m[8]*p.z+m[12];
+  const vy=m[1]*p.x+m[5]*p.y+m[9]*p.z+m[13];
+  const vz=m[2]*p.x+m[6]*p.y+m[10]*p.z+m[14];
+  const cx=P[0]*vx+P[4]*vy+P[8]*vz+P[12];
+  const cy=P[1]*vx+P[5]*vy+P[9]*vz+P[13];
+  const cw=P[3]*vx+P[7]*vy+P[11]*vz+P[15];
+  if(cw<=0.01) return null;                   // точка позаду камери
+  return {x:(cx/cw*0.5+0.5)*W, y:(1-(cy/cw*0.5+0.5))*H, depth:-vz};
+}
+
+function drawXRPins(c,W,H){
+  const vp=xr.viewerPos;
+  // Дальні мітки малюємо першими, ближчі — зверху
+  const items=xr.pins.map(p=>({p,s:xrProject(p.pos,W,H)})).filter(o=>o.s).sort((a,b)=>b.s.depth-a.s.depth);
+  for(const {p,s} of items){
+    const dist=vp?Math.hypot(p.pos.x-vp.x,p.pos.y-vp.y,p.pos.z-vp.z):s.depth;
+    const r=Math.max(4,Math.min(12,12/Math.max(dist,0.3)));
+    const stem=Math.max(24,Math.min(70,60/Math.max(dist,0.4)));
+    // ніжка + точка на поверхні
+    c.strokeStyle=p.col; c.lineWidth=2;
+    c.beginPath(); c.moveTo(s.x,s.y); c.lineTo(s.x,s.y-stem); c.stroke();
+    c.fillStyle=p.col; c.beginPath(); c.arc(s.x,s.y,r,0,Math.PI*2); c.fill();
+    c.strokeStyle='#fff'; c.lineWidth=1.5; c.stroke();
+    // табличка
+    const txt=`📌 ${p.label} · ${dist.toFixed(2)} м`;
+    c.font='bold 14px system-ui';
+    const tw=c.measureText(txt).width, bx=s.x-tw/2-6, by=s.y-stem-22;
+    c.fillStyle='rgba(0,0,0,.75)'; c.fillRect(bx,by,tw+12,22);
+    c.strokeStyle=p.col; c.strokeRect(bx,by,tw+12,22);
+    c.fillStyle='#fff'; c.fillText(txt,bx+6,by+16);
+  }
+  return items.length;
 }
 
 function drawXROverlay(){
@@ -1497,32 +1630,44 @@ function drawXROverlay(){
   c.beginPath(); c.arc(cx,cy,10,0,Math.PI*2); c.moveTo(cx-18,cy); c.lineTo(cx+18,cy); c.moveTo(cx,cy-18); c.lineTo(cx,cy+18); c.stroke();
 
   let centerObj=null;
+  xr.center=null;
   if(xr.camW){
     const sx=W/xr.camW, sy=H/xr.camH;
+    let bestArea=Infinity;
     state.tracks.forEach((tr,id)=>{
       if(tr.lost>2) return;
       const[x1,y1,x2,y2]=tr.xyxy;
       const X1=x1*sx, Y1=y1*sy, X2=x2*sx, Y2=y2*sy;
       const col=COLORS[(id*7)%COLORS.length];
+      const name=trackDisplayName(id,tr);
       const hit=cx>=X1&&cx<=X2&&cy>=Y1&&cy<=Y2;
       c.strokeStyle=col; c.lineWidth=hit?4:3;
       c.strokeRect(X1,Y1,X2-X1,Y2-Y1);
-      let txt=`#${id} ${COCO[tr.classId]||'?'} ${(tr.conf*100).toFixed(0)}%`;
-      if(hit && xr.distance!=null){ txt+=` · ${xr.distance.toFixed(2)} м`; centerObj=txt; }
+      let txt=`#${id} ${name} ${(tr.conf*100).toFixed(0)}%`;
+      if(hit){
+        if(xr.distance!=null) txt+=` · ${xr.distance.toFixed(2)} м`;
+        const a=(X2-X1)*(Y2-Y1);
+        if(a<bestArea){ bestArea=a; xr.center={id,name,col}; centerObj=txt; }   // найменша рамка під прицілом
+      }
       drawLabel(c,txt,X1,Y1,col,'bold 15px system-ui',22);
     });
   }
 
-  if(!xr.hasCam) xrInfo.textContent='Raw camera access недоступний — детекція в AR неможлива. '+(xr.distance!=null?`Поверхня: ${xr.distance.toFixed(2)} м`:'');
-  else xrInfo.textContent=centerObj || (xr.distance!=null?`Поверхня в центрі: ${xr.distance.toFixed(2)} м`:'Наведіть приціл на об\'єкт');
+  drawXRPins(c,W,H);
+
+  const toast=performance.now()-xr.toastT<1800?xr.toast:'';
+  if(!xr.hasCam) xrInfo.textContent=toast||('Raw camera access недоступний — детекція в AR неможлива. '+(xr.distance!=null?`Поверхня: ${xr.distance.toFixed(2)} м · тап — мітка`:''));
+  else xrInfo.textContent=toast || (centerObj?`${centerObj} · тап — закріпити`:
+    (xr.distance!=null?`Поверхня: ${xr.distance.toFixed(2)} м · тап — мітка`:'Наведіть приціл на об\'єкт'));
 }
 
 function onAREnd(){
   xrOverlay.classList.remove('on');
   try{ xr.hitSource?.cancel(); }catch(e){}
+  xr.pins.forEach(p=>{ try{ p.anchor?.delete(); }catch(e){} });
   const gl=xr.gl;
   if(gl){ gl.deleteFramebuffer(xr.fb); gl.deleteTexture(xr.fbTex); gl.deleteBuffer(xr.buf); gl.deleteProgram(xr.prog); }
-  Object.assign(xr,{session:null,gl:null,binding:null,hitSource:null,fbW:0,fbH:0,camW:0});
+  Object.assign(xr,{session:null,gl:null,binding:null,hitSource:null,fbW:0,fbH:0,camW:0,pins:[],center:null,viewMat:null,projMat:null});
   $('detectMode').textContent='ГОТОВО';
   log('WebXR AR зупинено');
   if(xr.wasRunning) startCamera().catch(e=>log(`Камера: ${e.message}`,'err'));
@@ -1530,6 +1675,31 @@ function onAREnd(){
 
 btnAR.addEventListener('click',startAR);
 xrExit.addEventListener('click',()=>{ xr.session?.end(); });
+$('xrClear').addEventListener('click',xrClearPins);
+// Натискання на кнопки поверх AR не повинне ставити мітку
+['xrExit','xrClear'].forEach(id=>$(id).addEventListener('beforexrselect',e=>e.preventDefault()));
+
+// ══════════════════════════════════════════════════════
+// AUGMENTATION — 6 варіантів кожного зразка (ознаки рахуються одразу при захопленні)
+// ══════════════════════════════════════════════════════
+const AUG=224;
+const AUG_OPS=[
+  ['дзеркало',  x=>{ x.translate(AUG,0); x.scale(-1,1); }],
+  ['світліше',  x=>{ x.filter='brightness(1.35) contrast(1.1)'; }],
+  ['темніше',   x=>{ x.filter='brightness(0.7)'; }],
+  ['масштаб',   null],   // центральний кроп 80%
+  ['поворот',   x=>{ x.translate(AUG/2,AUG/2); x.rotate(0.18); x.scale(1.18,1.18); x.translate(-AUG/2,-AUG/2); }],
+  ['колір',     x=>{ x.filter='saturate(0.45) hue-rotate(18deg)'; }],
+];
+function augmentViews(src){
+  const W=src.width, H=src.height;
+  return AUG_OPS.map(([,op])=>{
+    const c=makeCanvas(AUG,AUG), x=c.getContext('2d');
+    if(op){ op(x); x.drawImage(src,0,0,AUG,AUG); }
+    else { const cw=W*.8, ch=H*.8; x.drawImage(src,(W-cw)/2,(H-ch)/2,cw,ch,0,0,AUG,AUG); }
+    return c;
+  });
+}
 
 // ══════════════════════════════════════════════════════
 // DATASET CAPTURE (кроп YOLO-об'єкта + ознаки MobileNet кешуються одразу)
@@ -1547,17 +1717,20 @@ btnCapture.addEventListener('click',async()=>{
   th.getContext('2d').drawImage(crop,0,0,th.width,th.height);
 
   const feat=embedCanvases([crop]);
-  state.dataset.push({img:th.toDataURL('image/jpeg',0.8),label,feat});
+  const augFeats=state.augment?embedCanvases(augmentViews(crop)):null;   // [6,D]
+  state.dataset.push({img:th.toDataURL('image/jpeg',0.8),label,feat,augFeats});
   renderDataset(); updateTrainBtn();
-  log(`Зразок "${label}" ${det?'(кроп '+COCO[det.classId]+')':'(весь кадр)'} — всього ${state.dataset.length}`);
+  log(`Зразок "${label}" ${det?'(кроп '+COCO[det.classId]+')':'(весь кадр)'}${augFeats?' +6 аугм.':''} — всього ${state.dataset.length}`);
 
   if(state.onlineTrain && datasetClasses().length>=2) trainClassifier({epochs:ONLINE_EPOCHS,online:true});
 });
 
 function datasetClasses(){ return [...new Set(state.dataset.map(d=>d.label))].sort(); }
+function disposeItem(d){ d?.feat?.dispose(); d?.augFeats?.dispose(); }
 
 function renderDataset(){
-  $('dsCount').textContent=state.dataset.length;
+  const nAug=state.dataset.reduce((s,d)=>s+(d.augFeats?d.augFeats.shape[0]:0),0);
+  $('dsCount').textContent=state.dataset.length+(nAug?` (+${nAug} аугм.)`:'');
   const counts={};
   state.dataset.forEach(d=>counts[d.label]=(counts[d.label]||0)+1);
   $('classChips').innerHTML=Object.entries(counts).map(([k,v])=>`<span class="chip">${esc(k)}: ${v}</span>`).join('');
@@ -1573,7 +1746,7 @@ function renderDataset(){
 datasetGrid.addEventListener('click',e=>{
   const b=e.target.closest('.ds-del'); if(!b) return;
   const [item]=state.dataset.splice(+b.dataset.i,1);
-  item?.feat?.dispose();
+  disposeItem(item);
   renderDataset(); updateTrainBtn();
 });
 
@@ -1584,10 +1757,105 @@ function updateTrainBtn(){
 }
 
 btnClearDs.addEventListener('click',()=>{
-  state.dataset.forEach(d=>d.feat?.dispose());
+  state.dataset.forEach(disposeItem);
   state.dataset=[]; renderDataset(); updateTrainBtn();
   classResult.textContent='Датасет очищено'; log('Датасет очищено');
 });
+
+// ══════════════════════════════════════════════════════
+// METRICS: графік loss/acc + матриця плутанини
+// ══════════════════════════════════════════════════════
+function resetHistory(){ state.history={loss:[],acc:[],val_loss:[],val_acc:[]}; }
+function pushHistory(logs){
+  const h=state.history;
+  h.loss.push(logs.loss);
+  h.acc.push(logs.acc??logs.accuracy);
+  h.val_loss.push(logs.val_loss??null);
+  h.val_acc.push(logs.val_acc??logs.val_accuracy??null);
+  const MAX=300; for(const k in h) if(h[k].length>MAX) h[k].shift();
+}
+
+function drawMetricsChart(xLabel){
+  const c=$('metricsChart'), x=c.getContext('2d'), W=c.width, H=c.height;
+  const pad={l:30,r:8,t:10,b:22};
+  x.clearRect(0,0,W,H);
+  const h=state.history, n=h.loss.length;
+  x.font='18px system-ui'; x.fillStyle='#4a6080';
+  if(!n){ x.fillText('немає даних',W/2-50,H/2); return; }
+  const lossMax=Math.max(0.1,...h.loss,...h.val_loss.filter(v=>v!=null));
+  const px=i=>pad.l+(n===1?0:(i/(n-1))*(W-pad.l-pad.r));
+  const py=(v,max)=>pad.t+(1-v/max)*(H-pad.t-pad.b);
+  // сітка
+  x.strokeStyle='#1e2d45'; x.lineWidth=1;
+  for(let g=0;g<=4;g++){ const y=pad.t+g*(H-pad.t-pad.b)/4; x.beginPath(); x.moveTo(pad.l,y); x.lineTo(W-pad.r,y); x.stroke(); }
+  x.fillText('100%',0,pad.t+6); x.fillText('0',14,H-pad.b+4);
+  x.fillText(xLabel,W/2-40,H-2);
+  const line=(arr,max,col,dash)=>{
+    x.strokeStyle=col; x.lineWidth=3; x.setLineDash(dash?[8,6]:[]);
+    x.beginPath(); let started=false;
+    arr.forEach((v,i)=>{ if(v==null||!isFinite(v)) return; const X=px(i),Y=py(Math.min(v,max),max); started?x.lineTo(X,Y):x.moveTo(X,Y); started=true; });
+    x.stroke(); x.setLineDash([]);
+  };
+  line(h.loss,lossMax,'#00d4ff');
+  line(h.val_loss,lossMax,'#f59e0b',true);
+  line(h.acc,1,'#10b981');
+  line(h.val_acc,1,'#c084fc',true);
+}
+
+// Матриця плутанини: рядки — справжній клас, стовпці — передбачений (+ «невідомо» нижче порогу)
+async function computeConfusion(items,title){
+  if(!items.length||!state.classifierReady) return;
+  const classes=state.classNames, nc=classes.length, thr=unknownThr();
+  const pred=tf.tidy(()=>state.classifier.predict(tf.concat(items.map(d=>d.feat))));
+  const probs=await pred.array(); pred.dispose();
+  const M=classes.map(()=>new Array(nc+1).fill(0));
+  let correct=0, unknown=0;
+  items.forEach((d,i)=>{
+    const t=classes.indexOf(d.label); if(t<0) return;
+    const row=probs[i]; let p=0; row.forEach((v,j)=>{ if(v>row[p]) p=j; });
+    const col=row[p]<thr?nc:p;
+    M[t][col]++;
+    if(col===t) correct++; if(col===nc) unknown++;
+  });
+  const short=s=>esc(s.length>7?s.slice(0,6)+'…':s);
+  let html=`<table class="cm"><tr><th title="справжній \\ передбачений">✓\\→</th>${classes.map(c=>`<th title="${esc(c)}">${short(c)}</th>`).join('')}<th title="нижче порогу">?</th></tr>`;
+  M.forEach((row,t)=>{
+    const tot=row.reduce((a,b)=>a+b,0)||1;
+    html+=`<tr><th title="${esc(classes[t])}">${short(classes[t])}</th>`+row.map((v,j)=>{
+      const a=v/tot, diag=j===t;
+      const bg=diag?`rgba(16,185,129,${0.15+a*0.7})`:v?`rgba(239,68,68,${0.15+a*0.7})`:'transparent';
+      return `<td class="${diag?'diag':''}" style="background:${bg}">${v}</td>`;
+    }).join('')+'</tr>';
+  });
+  html+='</table>';
+  const accTxt=(correct/items.length*100).toFixed(1);
+  $('confMatrix').innerHTML=`<div class="note" style="margin-bottom:.2rem">${esc(title)}: точність <b style="color:var(--accent)">${accTxt}%</b> (${correct}/${items.length}), «невідомо»: ${unknown}</div>`+html;
+  return +accTxt;
+}
+
+// Стратифікований поділ: ~20% кожного класу (якщо в класі ≥4 зразки) — у валідацію
+function splitDataset(items,classes,valFrac=0.2){
+  const train=[], val=[];
+  classes.forEach(c=>{
+    const arr=items.filter(d=>d.label===c).map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);
+    const nv=arr.length>=4?Math.max(1,Math.round(arr.length*valFrac)):0;
+    val.push(...arr.slice(0,nv)); train.push(...arr.slice(nv));
+  });
+  return {train,val};
+}
+
+// X/Y з датасету; аугментовані ознаки — лише для навчальної частини
+function buildXY(items,classes,withAug){
+  return tf.tidy(()=>{
+    const xs=[], ys=[];
+    items.forEach(d=>{
+      const t=classes.indexOf(d.label);
+      xs.push(d.feat); ys.push(t);
+      if(withAug && d.augFeats){ xs.push(d.augFeats); for(let k=0;k<d.augFeats.shape[0];k++) ys.push(t); }
+    });
+    return {x:tf.concat(xs), y:tf.oneHot(tf.tensor1d(ys,'int32'),classes.length)};
+  });
+}
 
 // ══════════════════════════════════════════════════════
 // TRAIN TF.JS CLASSIFIER (CNN transfer learning: MobileNet → Dense head)
@@ -1607,7 +1875,7 @@ async function trainClassifier({epochs,online=false}){
   if(classes.length<2) return;
   state.training=true; updateTrainBtn();
   const lr=currentLR();
-  let xData,yData;
+  let tr=null, va=null;
   try{
     const dim=state.dataset[0].feat.shape[1];
     const same=state.classifier && classes.join('\u0001')===state.classNames.join('\u0001')
@@ -1620,38 +1888,63 @@ async function trainClassifier({epochs,online=false}){
       state.classifier?.dispose();
       state.classifier=buildClassifier(dim,classes.length,lr);
       state.classNames=classes;
+      resetHistory();
     }
-    xData=tf.concat(state.dataset.map(d=>d.feat));
-    yData=tf.tidy(()=>tf.oneHot(tf.tensor1d(state.dataset.map(d=>classes.indexOf(d.label)),'int32'),classes.length));
+
+    // Повне навчання: відкладаємо валідаційну вибірку. Online: вчимося на всьому.
+    const {train,val}=online?{train:state.dataset,val:[]}:splitDataset(state.dataset,classes);
+    const useAug=state.augment;
+    tr=buildXY(train,classes,useAug);
+    if(val.length) va=buildXY(val,classes,false);
 
     if(!online){
       tlog(`\nКласи: ${classes.join(', ')}`);
-      tlog(`Зразків: ${state.dataset.length}, epochs: ${epochs}, LR: ${lr}`);
+      tlog(`Навчальних: ${train.length}${useAug?` (+аугм. → ${tr.x.shape[0]})`:''}, валідаційних: ${val.length}`);
+      tlog(`Epochs: ${epochs}, LR: ${lr}`);
+      if(!val.length) tlog('ℹ Для валідації потрібно ≥4 зразки в класі');
       trainProgress.style.width='0%';
+      resetHistory();
     }
     const t0=performance.now();
     let lastLogs=null;
-    await state.classifier.fit(xData,yData,{
-      epochs, batchSize:Math.min(16,state.dataset.length), shuffle:true,
+    await state.classifier.fit(tr.x,tr.y,{
+      epochs, batchSize:Math.min(32,tr.x.shape[0]), shuffle:true,
+      validationData: va?[va.x,va.y]:undefined,
       callbacks:{onEpochEnd:(ep,logs)=>{
         lastLogs=logs;
         if(!online){
+          pushHistory(logs);
           trainProgress.style.width=((ep+1)/epochs*100).toFixed(0)+'%';
-          tlog(`Epoch ${ep+1}/${epochs} — loss ${logs.loss.toFixed(4)}, acc ${((logs.acc??logs.accuracy)*100).toFixed(1)}%`);
+          const vacc=logs.val_acc??logs.val_accuracy;
+          tlog(`Epoch ${ep+1}/${epochs} — loss ${logs.loss.toFixed(4)}, acc ${((logs.acc??logs.accuracy)*100).toFixed(1)}%`+
+               (vacc!=null?` | val_loss ${logs.val_loss.toFixed(4)}, val_acc ${(vacc*100).toFixed(1)}%`:''));
+          drawMetricsChart('епохи');
         }
       }}
     });
+    if(online && lastLogs){ pushHistory(lastLogs); drawMetricsChart('online-кроки'); }
     state.classifierReady=true;
+
     const acc=((lastLogs?.acc??lastLogs?.accuracy??0)*100).toFixed(1);
+    const vaccRaw=lastLogs?.val_acc??lastLogs?.val_accuracy;
+    const vacc=vaccRaw!=null?(vaccRaw*100).toFixed(1):null;
+    // Матриця плутанини — на валідації, якщо вона є; інакше на навчальних (чесно підписуємо)
+    const cmAcc=await computeConfusion(val.length?val:state.dataset, val.length?'Валідація':'Навчальні дані');
+    $('metricsSummary').innerHTML=`train acc <b>${acc}%</b>`+(vacc!=null?` · val acc <b style="color:#c084fc">${vacc}%</b>`:'')+
+      ` · ${state.dataset.length} зр., ${classes.length} кл.`;
+
     if(online) tlog(`⚡ online: ${state.dataset.length} зр., ${classes.length} кл. — loss ${lastLogs?.loss.toFixed(3)}, acc ${acc}% (${(performance.now()-t0).toFixed(0)} мс)`);
-    else { tlog('✅ Навчання завершено!'); log('Модель натренована ✓ — увімкніть «Моя модель» у вкладці Детекція'); }
-    $('customStatus').innerHTML=`<span style="color:var(--green)">✓ Модель готова (${classes.map(esc).join(', ')}), acc ${acc}%</span>`;
+    else {
+      tlog(`✅ Навчання завершено! ${vacc!=null?`val acc ${vacc}%`:`acc ${acc}%`}${cmAcc!=null?`, точність з порогом «невідомо»: ${cmAcc}%`:''}`);
+      log('Модель натренована ✓ — увімкніть «Моя модель» у вкладці Детекція');
+    }
+    $('customStatus').innerHTML=`<span style="color:var(--green)">✓ Модель готова (${classes.map(esc).join(', ')}), ${vacc!=null?'val ':''}acc ${vacc??acc}%</span>`;
     btnSaveModel.disabled=false;
     if(classResult.textContent.startsWith('Натренуйте')) classResult.textContent='Наведіть камеру для класифікації';
   }catch(e){
     tlog('❌ '+e.message); log(`Навчання: ${e.message}`,'err');
   }finally{
-    xData?.dispose(); yData?.dispose();
+    tr&&(tr.x.dispose(),tr.y.dispose()); va&&(va.x.dispose(),va.y.dispose());
     state.training=false; updateTrainBtn();
   }
   if(state.pendingTrain){ state.pendingTrain=false; trainClassifier({epochs:ONLINE_EPOCHS,online:true}); }
@@ -1670,9 +1963,13 @@ async function liveClassify(src,det){
     const pred=tf.tidy(()=>state.classifier.predict(embedCanvases([cropCanvas(src,det.xyxy,0.05)])));
     const probs=await pred.data(); pred.dispose();
     let maxI=0; probs.forEach((v,i)=>{ if(v>probs[maxI]) maxI=i; });
+    const unknown=probs[maxI]<unknownThr();
     const rows=[...probs].map((p,i)=>({p,i})).sort((a,b)=>b.p-a.p).slice(0,3)
       .map(({p,i})=>`<div style="display:flex;justify-content:space-between"><span>${esc(state.classNames[i])}</span><span style="font-family:monospace">${(p*100).toFixed(1)}%</span></div>`).join('');
-    classResult.innerHTML=`<strong style="color:var(--accent)">${esc(state.classNames[maxI])}</strong> — ${(probs[maxI]*100).toFixed(1)}%<div style="margin-top:.3rem;font-size:.72rem">${rows}</div>`;
+    const head=unknown
+      ? `<strong style="color:#94a3b8">невідомо</strong> — найближче ${esc(state.classNames[maxI])} ${(probs[maxI]*100).toFixed(1)}% (поріг ${(unknownThr()*100).toFixed(0)}%)`
+      : `<strong style="color:var(--accent)">${esc(state.classNames[maxI])}</strong> — ${(probs[maxI]*100).toFixed(1)}%`;
+    classResult.innerHTML=`${head}<div style="margin-top:.3rem;font-size:.72rem">${rows}</div>`;
   }catch(e){ console.warn(e); }
   finally{ liveBusy=false; }
 }
