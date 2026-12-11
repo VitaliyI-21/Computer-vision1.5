@@ -535,7 +535,15 @@ const currentLR = () => LR_MAP[+$('lrS').value];
 // ══════════════════════════════════════════════════════
 // OpenCV.js ініціалізує WASM асинхронно: onload скрипта ще не означає, що cv.Mat існує.
 function onCvLoaded(){
-  const done=()=>{ state.cvReady=true; state.cvOk=true; log('OpenCV.js готовий ✓'); checkReady(); };
+  let fired=false;
+  const done=()=>{ if(fired)return; fired=true; state.cvReady=true; state.cvOk=true; log('OpenCV.js готовий ✓'); checkReady(); };
+  // Запасний варіант: якщо колбек ініціалізації не спрацює — перевіряємо cv.Mat самі
+  const t0=Date.now();
+  const poll=setInterval(()=>{
+    if(fired){ clearInterval(poll); return; }
+    if(typeof cv!=='undefined' && cv.Mat){ clearInterval(poll); done(); }
+    else if(Date.now()-t0>30000){ clearInterval(poll); onCvError(); }
+  },300);
   try{
     if(typeof cv==='undefined') return onCvError();
     if(cv.Mat){ done(); }
@@ -612,12 +620,19 @@ async function loadTF(){
   checkReady();
 }
 
+// Камера вмикається, щойно готова YOLO — не чекаємо OpenCV (~10 МБ) і MobileNet.
+// Ефекти OpenCV та навчання підхоплюються автоматично, коли їхні бібліотеки догрузяться.
 function checkReady(){
+  if(state.ortSession && btnCam.disabled){
+    btnCam.disabled=false;
+    log('Камера доступна ✓');
+  }
+  btnCapture.disabled=!state.mobilenet;
   if(state.ortSession && state.cvReady && state.tfReady){
     setStatus('Готово','ready');
-    btnCam.disabled=false;
-    btnCapture.disabled=!state.mobilenet;
     log('Система готова ✓');
+  } else if(state.ortSession){
+    setStatus('Готово (догрузка…)','ready');
   }
 }
 
@@ -1117,7 +1132,8 @@ async function renderActive(src,dets){
 
 async function mainLoop(){
   if(!state.isRunning) return;
-  if(vid.readyState<2 || !vid.videoWidth || vid.paused){
+  if(vid.paused) vid.play().catch(()=>{});
+  if(vid.readyState<2 || !vid.videoWidth){
     state.animId=requestAnimationFrame(mainLoop); return;
   }
   try{
@@ -1162,9 +1178,16 @@ function startLoop(modeText){
 async function startCamera(){
   if(!navigator.mediaDevices?.getUserMedia) throw new Error('getUserMedia недоступний (потрібен HTTPS або localhost)');
   stopSources();
-  state.stream=await navigator.mediaDevices.getUserMedia({
-    video:{width:{ideal:1280},height:{ideal:720},facingMode:'environment'},audio:false
-  });
+  try{
+    state.stream=await navigator.mediaDevices.getUserMedia({
+      video:{width:{ideal:1280},height:{ideal:720},facingMode:{ideal:'environment'}},audio:false
+    });
+  }catch(e){
+    // Деякі камери (віртуальні, телефон як вебкамера) не приймають обмежень — пробуємо без них
+    if(e.name==='NotAllowedError'||e.name==='SecurityError') throw e;
+    log(`Камера з параметрами не стартувала (${e.name}) — пробую без обмежень`,'warn');
+    state.stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+  }
   vid.srcObject=state.stream;
   await vid.play();
   if(vid.readyState<2) await new Promise(res=>vid.addEventListener('loadeddata',res,{once:true}));
@@ -1174,7 +1197,14 @@ async function startCamera(){
 
 btnCam.addEventListener('click',async()=>{
   try{ await startCamera(); }
-  catch(e){ log(`Камера: ${e.message}`,'err'); alert('Камера недоступна: '+e.message); }
+  catch(e){
+    const hint = e.name==='NotAllowedError' ? 'Доступ заборонено — дозвольте камеру в налаштуваннях сайту (значок 🔒 біля адреси).'
+               : e.name==='NotFoundError' ? 'Камеру не знайдено.'
+               : e.name==='NotReadableError' ? 'Камера зайнята іншою програмою (Zoom, Teams, інша вкладка).'
+               : '';
+    log(`Камера: ${e.name} ${e.message}`,'err');
+    alert(`Камера недоступна: ${e.message}\n${hint}`);
+  }
 });
 
 btnStop.addEventListener('click',()=>{
