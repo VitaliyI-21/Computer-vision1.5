@@ -420,6 +420,7 @@ const state = {
   cropMode:true, onlineTrain:true,
   // tracker
   tracks: new Map(), nextTrackId: 1, totalTracks: 0, lostTracks: 0,
+  trackLabels: new Map(),   // trackId → {probs,name,conf,idx,t} — кеш класифікації власною моделлю
   // dataset: {img: dataURL(thumb), label, feat: tf.Tensor [1,D]}
   dataset: [],
 };
@@ -794,7 +795,12 @@ async function drawDets(canvas,ctx,srcCanvas,dets){
 
   let customLabels=null;
   if(state.showCustom && state.classifierReady && state.mobilenet && dets.length){
-    customLabels = await classifyBoxes(srcCanvas,dets);
+    if(state.isRunning){
+      // Живе відео: беремо готові мітки з кешу (класифікація йде у фоні — scheduleClassify)
+      customLabels=dets.map(d=>d.trackId!=null?state.trackLabels.get(d.trackId)||null:null);
+    } else {
+      customLabels = await classifyBoxes(srcCanvas,dets);   // фото — один раз, можна почекати
+    }
   }
 
   dets.forEach((det,i)=>{
@@ -843,6 +849,49 @@ async function classifyBoxes(srcCanvas,dets){
     });
   }catch(e){ console.warn('classifyBoxes',e); }
   return out;
+}
+
+// Фонова класифікація для живого відео: не частіше ніж раз на CLS_INTERVAL мс,
+// не більше CLS_BATCH об'єктів за раз (спершу ті, чия мітка найстаріша).
+// Кадр не чекає на результат, а ймовірності згладжуються між запусками — мітки не «стрибають».
+const CLS_INTERVAL=250, CLS_BATCH=4;
+const clsPool=Array.from({length:CLS_BATCH},()=>makeCanvas(224,224));
+let clsBusy=false, clsLastT=0;
+
+function scheduleClassify(src){
+  if(!state.showCustom||!state.classifierReady||!state.mobilenet||clsBusy) return;
+  const now=performance.now();
+  if(now-clsLastT<CLS_INTERVAL) return;
+  const active=[...state.tracks.entries()].filter(([,t])=>t.lost===0);
+  if(!active.length) return;
+  active.sort((a,b)=>(state.trackLabels.get(a[0])?.t||0)-(state.trackLabels.get(b[0])?.t||0));
+  const pick=active.slice(0,CLS_BATCH);
+
+  // Кроп одразу в 224×224 (дешево на canvas, менше роботи для TF)
+  pick.forEach(([,tr],i)=>{
+    let[x1,y1,x2,y2]=tr.xyxy; const pw=(x2-x1)*.05, ph=(y2-y1)*.05;
+    x1=Math.max(0,x1-pw); y1=Math.max(0,y1-ph); x2=Math.min(src.width,x2+pw); y2=Math.min(src.height,y2+ph);
+    clsPool[i].getContext('2d').drawImage(src,x1,y1,Math.max(1,x2-x1),Math.max(1,y2-y1),0,0,224,224);
+  });
+
+  clsBusy=true; clsLastT=now;
+  const names=state.classNames, nc=names.length;
+  let pred;
+  try{
+    pred=tf.tidy(()=>state.classifier.predict(
+      state.mobilenet.infer(tf.stack(pick.map((_,i)=>tf.browser.fromPixels(clsPool[i]))),true)));
+  }catch(e){ clsBusy=false; console.warn(e); return; }
+
+  pred.data().then(arr=>{
+    if(names!==state.classNames) return;            // модель перебудували, поки рахували
+    pick.forEach(([id],i)=>{
+      const p=Array.from(arr.slice(i*nc,(i+1)*nc));
+      const prev=state.trackLabels.get(id);
+      if(prev && prev.probs.length===nc) for(let j=0;j<nc;j++) p[j]=prev.probs[j]*0.5+p[j]*0.5;
+      let idx=0; for(let j=1;j<nc;j++) if(p[j]>p[idx]) idx=j;
+      state.trackLabels.set(id,{probs:p,name:names[idx]||'?',conf:p[idx],idx,t:performance.now()});
+    });
+  }).catch(e=>console.warn(e)).finally(()=>{ pred.dispose(); clsBusy=false; });
 }
 
 // Canny поверх кадру. Раніше cv.imshow() писав прямо в основний canvas і
@@ -1033,12 +1082,13 @@ function updateTracker(dets){
     tr.trail.push({x:cx,y:cy});
     while(tr.trail.length>maxTrail) tr.trail.shift();
     tr.xyxy=d.xyxy; tr.conf=d.conf; tr.lost=0; tr.age++;
+    d.trackId=p.id;
   }
 
   for(const[id,tr] of entries){
     if(usedT.has(id)) continue;
     tr.lost++;
-    if(tr.lost>maxLost){ state.tracks.delete(id); state.lostTracks++; }
+    if(tr.lost>maxLost){ state.tracks.delete(id); state.trackLabels.delete(id); state.lostTracks++; }
   }
 
   dets.forEach((d,di)=>{
@@ -1046,12 +1096,13 @@ function updateTracker(dets){
     const id=state.nextTrackId++;
     const cx=(d.xyxy[0]+d.xyxy[2])/2, cy=(d.xyxy[1]+d.xyxy[3])/2;
     state.tracks.set(id,{xyxy:d.xyxy,classId:d.classId,conf:d.conf,trail:[{x:cx,y:cy}],vx:0,vy:0,age:1,lost:0});
+    d.trackId=id;
     state.totalTracks++;
   });
 }
 
 function resetTracker(){
-  state.tracks.clear(); state.nextTrackId=1; state.totalTracks=0; state.lostTracks=0;
+  state.tracks.clear(); state.trackLabels.clear(); state.nextTrackId=1; state.totalTracks=0; state.lostTracks=0;
   trCtx.clearRect(0,0,trailC.width,trailC.height);
   updateTrackSidebar();
 }
@@ -1172,6 +1223,7 @@ async function mainLoop(){
     if(dets){
       state.lastDets=dets; state.lastFrame=src;
       updateTracker(dets);                 // трекер оновлюється завжди, а не лише на вкладці «Трекінг»
+      scheduleClassify(src);               // власна модель — у фоні, кадр на неї не чекає
       await renderActive(src,dets);
       state.loopN++;
       trackFps();
@@ -1564,6 +1616,7 @@ async function trainClassifier({epochs,online=false}){
     if(!online || !same){
       if(online) epochs=Math.max(epochs,15);   // нова голова (новий клас) — більше епох
       state.classifierReady=false;
+      state.trackLabels.clear();
       state.classifier?.dispose();
       state.classifier=buildClassifier(dim,classes.length,lr);
       state.classNames=classes;
