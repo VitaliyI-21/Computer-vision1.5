@@ -29,206 +29,235 @@
 <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
 <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0/dist/mobilenet.min.js"></script>
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
+/* ── Дизайн C: сучасний темний дашборд ── */
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#080c14;--surf:#0f1623;--surf2:#161e2e;--border:#1e2d45;
-  --accent:#00d4ff;--accent2:#7c3aed;--green:#10b981;--yellow:#f59e0b;--red:#ef4444;
-  --text:#e2e8f0;--muted:#4a6080;--radius:10px;
+  --bg:#0d0f12;--surf:#15181d;--surf2:#1b1f25;--border:#23272e;--border2:#2e343d;
+  --accent:#2dd4bf;--accent-ink:#0d0f12;--accent2:#60a5fa;
+  --green:#34d399;--yellow:#f59e0b;--red:#f87171;
+  --text:#e6e8eb;--text2:#b4bac3;--muted:#8b929c;
+  --radius:16px;--radius-s:10px;
 }
-body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:14px;height:100vh;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* ── Header ── */
-header{background:var(--surf);border-bottom:1px solid var(--border);padding:.6rem 1rem;display:flex;align-items:center;gap:.75rem;flex-shrink:0}
-.logo{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem}
-header h1{font-size:.95rem;font-weight:700;letter-spacing:-.02em}
-header p{font-size:.7rem;color:var(--muted);margin-top:1px}
-.hbadge{margin-left:auto;padding:.2rem .6rem;border-radius:999px;font-size:.65rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid currentColor}
-.hbadge.loading{color:var(--yellow)}.hbadge.ready{color:var(--green)}.hbadge.error{color:var(--red)}
-
-/* ── Tabs ── */
-.tabs{background:var(--surf);border-bottom:1px solid var(--border);display:flex;gap:0;flex-shrink:0;overflow-x:auto}
-.tab{padding:.55rem 1.1rem;font-size:.8rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);transition:.15s;white-space:nowrap}
+/* ── Header + сегментовані вкладки ── */
+header{display:flex;align-items:center;gap:16px;padding:16px 24px 0;flex-wrap:wrap;flex-shrink:0}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--surf);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.brand{min-width:0}
+.brand p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand h1{font-family:'Space Grotesk',Inter,sans-serif;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.brand p{font-size:12px;color:var(--muted);margin-top:2px}
+.tabs{margin:0 auto;display:flex;gap:4px;background:var(--surf);border:1px solid var(--border);border-radius:12px;padding:4px;overflow-x:auto;max-width:100%}
+.tab{padding:8px 16px;border-radius:8px;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s;user-select:none}
 .tab:hover{color:var(--text)}
-.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab.active{background:var(--border);color:#fff;font-weight:600}
+.hbadge{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);white-space:nowrap}
+.hbadge::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
+.hbadge.loading{color:var(--yellow)}.hbadge.ready{color:var(--accent)}.hbadge.error{color:var(--red)}
 
 /* ── Layout ── */
-.content{flex:1;display:none;overflow:hidden;min-height:0}
+.content{flex:1;display:none;overflow:hidden;min-height:0;gap:16px;padding:16px 24px 20px}
 .content.active{display:flex}
-.canvas-wrap{flex:1;position:relative;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center;min-width:0}
+.main-col{flex:1;display:flex;flex-direction:column;gap:16px;min-width:0;min-height:0}
+.canvas-wrap{flex:1;position:relative;background:var(--surf2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
 canvas{width:100%;height:100%;object-fit:contain;display:block}
 video#vid{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 
-.overlay-hint{position:absolute;text-align:center;color:var(--muted);pointer-events:none}
-.overlay-hint .icon{font-size:2.5rem;margin-bottom:.4rem}
-.overlay-hint p{font-size:.85rem}
+.overlay-hint{position:absolute;text-align:center;color:var(--muted);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 24px}
+.overlay-hint .icon{width:56px;height:56px;border-radius:16px;background:var(--surf);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.overlay-hint p{font-size:14px;line-height:1.5}
 
-.fps-badge{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);border:1px solid var(--border);border-radius:6px;padding:.2rem .5rem;font-size:.7rem;font-family:monospace;color:var(--accent)}
-.mode-badge{position:absolute;top:10px;right:10px;background:rgba(0,212,255,.12);border:1px solid var(--accent);border-radius:6px;padding:.2rem .5rem;font-size:.65rem;font-weight:700;color:var(--accent);letter-spacing:.05em}
+.fps-badge,.mode-badge{position:absolute;top:16px;background:rgba(13,15,18,.8);backdrop-filter:blur(6px);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--text)}
+.fps-badge{left:16px;font-variant-numeric:tabular-nums}
+.mode-badge{right:16px;display:flex;align-items:center;gap:6px}
+.mode-badge::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--accent)}
 
-/* ── Sidebar ── */
-.sidebar{width:260px;background:var(--surf);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
-.sb-sec{padding:.75rem 1rem;border-bottom:1px solid var(--border)}
-.sb-sec h3{font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.6rem}
-.note{font-size:.65rem;color:var(--muted);margin-top:.3rem;line-height:1.5}
+/* Док із кнопками поверх відео */
+.dock{position:absolute;bottom:16px;left:12px;right:12px;margin:0 auto;width:fit-content;display:flex;gap:6px;background:rgba(13,15,18,.9);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:14px;padding:6px;z-index:2;max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
+.dock .btn{width:auto;min-height:44px;padding:0 18px;margin:0}
+
+/* Рядок статистики над відео */
+.stat-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;flex-shrink:0}
+.stat-row .stat{background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.stat-row .stat .v{font-size:26px;margin-top:4px;order:2}
+.stat-row .stat{display:flex;flex-direction:column}
+.stat-row .stat .l{order:1;margin:0}
+
+/* ── Sidebar: колонка карток ── */
+.sidebar{width:340px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;flex-shrink:0;padding-right:2px}
+.sb-sec{background:var(--surf);border:1px solid var(--border);border-radius:var(--radius);padding:18px;flex-shrink:0}
+.sb-sec h3{font-size:14px;font-weight:600;color:var(--text);margin-bottom:12px;letter-spacing:0;text-transform:none}
+.note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.55}
+code{font-size:12px;background:var(--bg);padding:1px 5px;border-radius:5px;color:var(--text2)}
 
 /* Buttons */
-.btn{width:100%;padding:.5rem .8rem;border-radius:var(--radius);border:none;cursor:pointer;font-size:.8rem;font-weight:600;transition:.15s;display:flex;align-items:center;justify-content:center;gap:.35rem}
-.btn:disabled{opacity:.35;cursor:not-allowed}
-.btn+.btn{margin-top:.4rem}
-.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
-.btn-primary:not(:disabled):hover{opacity:.88;transform:translateY(-1px)}
+.btn{width:100%;min-height:44px;padding:0 16px;border-radius:var(--radius-s);border:0;cursor:pointer;font-size:14px;font-weight:500;transition:background .15s,opacity .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn svg{flex-shrink:0}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn+.btn{margin-top:8px}
+.btn-primary{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn-primary:not(:disabled):hover{background:#5eead4}
 .btn-secondary{background:var(--border);color:var(--text)}
-.btn-secondary:not(:disabled):hover{background:#253550}
-.btn-danger{background:rgba(239,68,68,.15);color:var(--red);border:1px solid var(--red)}
-.btn-success{background:rgba(16,185,129,.15);color:var(--green);border:1px solid var(--green)}
-.btn-success:not(:disabled):hover{background:rgba(16,185,129,.25)}
+.btn-secondary:not(:disabled):hover{background:var(--border2)}
+.btn-ghost{background:transparent;color:var(--text)}
+.btn-ghost:not(:disabled):hover{background:var(--border)}
+.btn-danger{background:#2a1517;color:var(--red)}
+.btn-danger:not(:disabled):hover{background:#3a1c1f}
+.btn-success{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn-success:not(:disabled):hover{background:#5eead4}
+.dock .btn-danger{min-width:44px;padding:0}
 
 /* Sliders */
-.ctrl-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:.15rem}
-.ctrl-row label{font-size:.75rem;color:var(--muted)}
-.ctrl-row span{font-size:.75rem;font-family:monospace;color:var(--accent)}
-input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:.6rem}
+.ctrl-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+.ctrl-row label{font-size:14px;color:var(--text2)}
+.ctrl-row span{font-size:14px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 14px;height:20px}
 
-/* Stats grid */
-.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
-.stat{background:var(--bg);border-radius:8px;padding:.5rem}
-.stat .v{font-size:1.2rem;font-weight:700;color:var(--accent);font-family:monospace;line-height:1}
-.stat .l{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+/* Stats grid (у сайдбарах інших вкладок) */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:var(--bg);border-radius:12px;padding:12px}
+.stat .v{font-size:22px;font-weight:700;color:var(--text);line-height:1.1;font-variant-numeric:tabular-nums}
+.stat .l{font-size:12px;color:var(--muted);margin-top:4px}
 
 /* Detection list */
-.det-list{list-style:none;display:flex;flex-direction:column;gap:.3rem;max-height:200px;overflow-y:auto}
-.det-item{display:flex;align-items:center;gap:.4rem;padding:.4rem .6rem;background:var(--bg);border-radius:7px;font-size:.75rem;animation:fi .2s ease}
-@keyframes fi{from{opacity:0;transform:translateX(-4px)}to{opacity:1}}
-.det-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
-.det-name{flex:1;font-weight:500}
-.det-conf{font-family:monospace;font-size:.7rem;color:var(--muted)}
-.empty{color:var(--muted);font-size:.75rem}
+.det-list{list-style:none;display:flex;flex-direction:column;max-height:220px;overflow-y:auto}
+.det-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.det-item:last-child{border-bottom:0}
+.det-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.det-name{flex:1;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.det-conf{font-weight:600;font-size:13px;color:var(--text2);font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);font-size:13px}
 
 /* Log */
-#logBox{font-size:.68rem;font-family:monospace;color:var(--muted);line-height:1.7;max-height:100px;overflow-y:auto;background:var(--bg);border-radius:8px;padding:.4rem .6rem}
-.log-ok{color:var(--green)}.log-warn{color:var(--yellow)}.log-err{color:var(--red)}
+#logBox{font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);max-height:120px;overflow-y:auto;background:var(--bg);border-radius:var(--radius-s);padding:10px 12px}
+.log-ok{color:var(--text2)}.log-warn{color:var(--yellow)}.log-err{color:var(--red)}
 
 /* Toggle */
-.toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;gap:.5rem}
-.toggle-row label{font-size:.78rem;color:var(--text)}
-.toggle{width:36px;height:20px;background:var(--border);border-radius:999px;position:relative;cursor:pointer;transition:.2s;border:none;flex-shrink:0}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;min-height:40px;gap:12px}
+.toggle-row label{font-size:14px;color:var(--text)}
+.toggle{width:44px;height:26px;background:var(--border2);border-radius:999px;position:relative;cursor:pointer;transition:background .2s;border:none;flex-shrink:0}
 .toggle.on{background:var(--accent)}
-.toggle::after{content:'';position:absolute;width:14px;height:14px;background:#fff;border-radius:50%;top:3px;left:3px;transition:.2s}
-.toggle.on::after{left:19px}
+.toggle::after{content:'';position:absolute;width:20px;height:20px;background:var(--muted);border-radius:50%;top:3px;left:3px;transition:left .2s,background .2s}
+.toggle.on::after{left:21px;background:#fff}
 
 /* Dataset */
-.dataset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem;max-height:180px;overflow-y:auto;margin-top:.4rem}
-.ds-thumb{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;border:1px solid var(--border)}
+.dataset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:200px;overflow-y:auto;margin-top:10px}
+.ds-thumb{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid var(--border)}
 .ds-thumb img{width:100%;height:100%;object-fit:cover}
-.ds-thumb .ds-label{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.7);font-size:.6rem;text-align:center;padding:2px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ds-thumb .ds-del{position:absolute;top:2px;right:2px;background:var(--red);border:none;border-radius:3px;color:#fff;font-size:.6rem;cursor:pointer;padding:1px 3px}
-.class-chips{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.4rem}
-.chip{font-size:.62rem;padding:.1rem .4rem;border-radius:999px;background:var(--bg);border:1px solid var(--border);color:var(--text)}
+.ds-thumb .ds-label{position:absolute;bottom:0;left:0;right:0;background:rgba(13,15,18,.8);font-size:11px;text-align:center;padding:3px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds-thumb .ds-del{position:absolute;top:4px;right:4px;width:24px;height:24px;background:rgba(13,15,18,.85);border:none;border-radius:6px;color:var(--red);font-size:12px;cursor:pointer}
+.class-chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--border);color:var(--text2)}
 
-.label-input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.8rem;padding:.4rem .6rem;margin-bottom:.4rem}
+.label-input{width:100%;min-height:44px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-s);color:var(--text);font:inherit;padding:0 12px;margin-bottom:8px}
 .label-input:focus{outline:none;border-color:var(--accent)}
 
-.progress-wrap{background:var(--bg);border-radius:999px;height:8px;overflow:hidden;margin:.4rem 0}
-.progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px;transition:width .3s;width:0%}
-#metricsChart{width:100%;height:120px;background:var(--bg);border-radius:6px}
-.chart-legend{display:flex;flex-wrap:wrap;gap:.5rem;font-size:.62rem;color:var(--muted);margin:.3rem 0}
-.chart-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px;vertical-align:middle}
-#confMatrix{margin-top:.4rem;overflow-x:auto}
-.cm{border-collapse:collapse;font-size:.6rem;font-family:monospace}
-.cm th,.cm td{padding:2px 4px;text-align:center;border:1px solid var(--border)}
-.cm th{color:var(--muted);font-weight:600;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.progress-wrap{background:var(--bg);border-radius:999px;height:8px;overflow:hidden;margin:4px 0 12px}
+.progress-bar{height:100%;background:var(--accent);border-radius:999px;transition:width .3s;width:0%}
+
+#metricsChart{width:100%;height:120px;background:var(--bg);border-radius:var(--radius-s)}
+.chart-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin:8px 0}
+.chart-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
+#confMatrix{margin-top:8px;overflow-x:auto}
+.cm{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.cm th,.cm td{padding:4px 6px;text-align:center;border:1px solid var(--border)}
+.cm th{color:var(--muted);font-weight:600;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cm td.diag{outline:1px solid var(--green);outline-offset:-1px}
-#trainLog{font-size:.68rem;font-family:monospace;max-height:110px;overflow-y:auto;background:var(--bg);border-radius:6px;padding:.4rem;color:var(--muted);white-space:pre-wrap}
+#trainLog{font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:130px;overflow-y:auto;background:var(--bg);border-radius:var(--radius-s);padding:10px 12px;color:var(--muted);white-space:pre-wrap}
 
 /* AR overlay (dom-overlay root) */
-#xrOverlay{position:fixed;inset:0;z-index:100;display:none;pointer-events:none}
+#xrOverlay{position:fixed;inset:0;z-index:100;display:none;pointer-events:none;font-family:Inter,system-ui,sans-serif}
 #xrOverlay.on{display:block}
 #xrCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
-#xrInfo{position:absolute;bottom:1.2rem;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;border-radius:8px;padding:.35rem .8rem;font-size:.8rem;text-align:center;max-width:90%}
-.xr-exit.xr-clear{top:auto;bottom:4rem}
-.xr-exit{position:absolute;top:1rem;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;border:1px solid var(--accent);border-radius:8px;padding:.4rem 1rem;font-size:.85rem;cursor:pointer;pointer-events:auto}
+#xrInfo{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(13,15,18,.85);color:#fff;border-radius:999px;padding:8px 16px;font-size:14px;text-align:center;max-width:90%}
+.xr-exit.xr-clear{top:auto;bottom:72px}
+.xr-exit{position:absolute;top:16px;left:50%;transform:translateX(-50%);min-height:44px;background:rgba(13,15,18,.9);color:#fff;border:1px solid var(--border2);border-radius:12px;padding:0 18px;font:600 14px Inter,sans-serif;cursor:pointer;pointer-events:auto}
 
 .trail-canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
 
 /* Mobile */
-@media (max-width:760px){
+@media (max-width:900px){
   body{height:auto;min-height:100vh;overflow:auto}
+  header{padding:12px 16px 0;gap:12px}
+  .brand{flex:1}
+  .tabs{order:3;margin:0;width:100%}
+  .tab{flex:1;text-align:center;padding:8px 6px;font-size:13px}
+  .dock{bottom:10px;padding:4px;gap:4px}
+  .dock .btn{padding:0 12px}
+  .content{padding:12px 16px 16px;gap:12px}
   .content.active{flex-direction:column}
-  .canvas-wrap{min-height:55vh}
-  .sidebar{width:100%;border-left:none;border-top:1px solid var(--border)}
+  .main-col{gap:12px}
+  .canvas-wrap{min-height:56vh}
+  .stat-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .sidebar{width:100%;overflow:visible}
 }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo">👁</div>
-  <div>
-    <h1>Computer vision. Vitaliy Lytvynenko Im-25</h1>
-    <p>YOLOv8 · OpenCV.js · TF.js (CNN) · WebXR</p>
+  <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+  <div class="brand">
+    <h1>CV Vision</h1>
+    <p>Віталій Литвиненко · ІМ-25 · YOLOv8 · OpenCV.js · TF.js · WebXR</p>
   </div>
+  <nav class="tabs" aria-label="Розділи">
+    <div class="tab active" data-tab="detect" role="button" tabindex="0">Детекція</div>
+    <div class="tab" data-tab="segment" role="button" tabindex="0">Сегментація</div>
+    <div class="tab" data-tab="track" role="button" tabindex="0">Трекінг</div>
+    <div class="tab" data-tab="train" role="button" tabindex="0">Навчання</div>
+  </nav>
   <span class="hbadge loading" id="statusBadge">Завантаження…</span>
 </header>
 
-<div class="tabs">
-  <div class="tab active" data-tab="detect">🎯 Детекція</div>
-  <div class="tab" data-tab="segment">🔬 Сегментація</div>
-  <div class="tab" data-tab="track">📍 Трекінг</div>
-  <div class="tab" data-tab="train">🧠 Навчання</div>
-</div>
-
 <!-- ═══════════════ TAB: DETECT ═══════════════ -->
 <div class="content active" id="tab-detect">
-  <div class="canvas-wrap">
-    <video id="vid" autoplay muted playsinline></video>
-    <canvas id="detectCanvas"></canvas>
-    <div class="overlay-hint" id="detectHint"><div class="icon">📷</div><p>Запустіть камеру або завантажте фото / відео</p></div>
-    <div class="fps-badge" id="detectFps">-- FPS</div>
-    <div class="mode-badge" id="detectMode">ГОТОВО</div>
+  <div class="main-col">
+    <div class="stat-row">
+      <div class="stat"><div class="v" id="sFps">--</div><div class="l">FPS</div></div>
+      <div class="stat"><div class="v" id="sInf">--</div><div class="l">Інференс, мс</div></div>
+      <div class="stat"><div class="v" id="sDets">0</div><div class="l">Об'єктів</div></div>
+      <div class="stat"><div class="v" id="sCls">0</div><div class="l">Класів</div></div>
+    </div>
+    <div class="canvas-wrap">
+      <video id="vid" autoplay muted playsinline></video>
+      <canvas id="detectCanvas"></canvas>
+      <div class="overlay-hint" id="detectHint"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div><p>Запустіть камеру або завантажте фото / відео</p></div>
+      <div class="fps-badge" id="detectFps">-- FPS</div>
+      <div class="mode-badge" id="detectMode">ГОТОВО</div>
+      <div class="dock" role="toolbar" aria-label="Джерело">
+        <button class="btn btn-primary" id="btnCam" disabled>Камера</button>
+        <button class="btn btn-ghost" id="btnFile">Фото / відео</button>
+        <button class="btn btn-ghost" id="btnAR" title="WebXR AR: Android + Chrome + ARCore, HTTPS. Тап — закріпити 3D-мітку">AR</button>
+        <button class="btn btn-danger" id="btnStop" disabled aria-label="Стоп" title="Стоп"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+      </div>
+      <input type="file" id="fileIn" accept="image/*,video/*" style="display:none">
+    </div>
   </div>
   <div class="sidebar">
     <div class="sb-sec">
-      <h3>Джерело</h3>
-      <button class="btn btn-primary" id="btnCam" disabled>📷 Камера</button>
-      <button class="btn btn-secondary" id="btnFile">📁 Фото / відео</button>
-      <input type="file" id="fileIn" accept="image/*,video/*" style="display:none">
-      <button class="btn btn-danger" id="btnStop" disabled style="margin-top:.4rem">⏹ Стоп</button>
-    </div>
-    <div class="sb-sec">
-      <h3>AR режим (WebXR)</h3>
-      <button class="btn btn-secondary" id="btnAR">🥽 Запустити WebXR AR</button>
-      <p class="note">Android + Chrome + ARCore, HTTPS. Детекція в AR працює через WebXR Raw Camera Access, відстань до поверхні — через hit-test.</p>
-    </div>
-    <div class="sb-sec">
       <h3>Параметри YOLO</h3>
-      <div class="ctrl-row"><label>Впевненість</label><span id="confV">0.40</span></div>
+      <div class="ctrl-row"><label for="confS">Впевненість</label><span id="confV">0.40</span></div>
       <input type="range" id="confS" min="10" max="90" value="40">
-      <div class="ctrl-row"><label>IoU (NMS)</label><span id="iouV">0.45</span></div>
+      <div class="ctrl-row"><label for="iouS">IoU (NMS)</label><span id="iouV">0.45</span></div>
       <input type="range" id="iouS" min="10" max="80" value="45">
-    </div>
-    <div class="sb-sec">
-      <h3>OpenCV ефекти</h3>
-      <div class="toggle-row"><label>Canny контури</label><button class="toggle" id="togCanny"></button></div>
-      <div class="toggle-row"><label>Blur фону</label><button class="toggle" id="togBlur"></button></div>
+      <div class="toggle-row"><label>Canny контури</label><button class="toggle" id="togCanny" aria-label="Canny контури"></button></div>
+      <div class="toggle-row"><label>Blur фону</label><button class="toggle" id="togBlur" aria-label="Blur фону"></button></div>
     </div>
     <div class="sb-sec">
       <h3>Моя модель</h3>
-      <div class="toggle-row"><label>Застосувати до детекцій</label><button class="toggle" id="togCustom"></button></div>
-      <div class="ctrl-row" style="margin-top:.3rem"><label>Поріг «невідомо»</label><span id="unkV">0.60</span></div>
+      <div class="toggle-row"><label>Застосувати до детекцій</label><button class="toggle" id="togCustom" aria-label="Застосувати власну модель"></button></div>
+      <div class="ctrl-row" style="margin-top:8px"><label for="unkS">Поріг «невідомо»</label><span id="unkV">0.60</span></div>
       <input type="range" id="unkS" min="30" max="95" value="60">
-      <p id="customStatus" class="note">Натренуйте модель у вкладці 🧠</p>
+      <p id="customStatus" class="note">Натренуйте модель у вкладці «Навчання»</p>
     </div>
     <div class="sb-sec">
-      <h3>Статистика</h3>
-      <div class="stats-grid">
-        <div class="stat"><div class="v" id="sFps">--</div><div class="l">FPS</div></div>
-        <div class="stat"><div class="v" id="sDets">0</div><div class="l">Об'єктів</div></div>
-        <div class="stat"><div class="v" id="sInf">--</div><div class="l">Інф. мс</div></div>
-        <div class="stat"><div class="v" id="sCls">0</div><div class="l">Класів</div></div>
-      </div>
-    </div>
-    <div class="sb-sec" style="flex:1">
       <h3>Детекції</h3>
       <ul id="detList" class="det-list"><li class="empty">Нічого не виявлено</li></ul>
     </div>
@@ -243,7 +272,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:.6rem}
 <div class="content" id="tab-segment">
   <div class="canvas-wrap">
     <canvas id="segCanvas"></canvas>
-    <div class="overlay-hint" id="segHint"><div class="icon">🔬</div><p>Запустіть камеру або завантажте файл у вкладці Детекція</p></div>
+    <div class="overlay-hint" id="segHint"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div><p>Запустіть камеру або завантажте файл у вкладці Детекція</p></div>
     <div class="fps-badge" id="segFps">-- FPS</div>
     <div class="mode-badge">СЕГМЕНТАЦІЯ</div>
   </div>
@@ -294,7 +323,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:.6rem}
   <div class="canvas-wrap">
     <canvas id="trackCanvas"></canvas>
     <canvas id="trailCanvas" class="trail-canvas"></canvas>
-    <div class="overlay-hint" id="trackHint"><div class="icon">📍</div><p>Запустіть камеру або відео у вкладці Детекція</p></div>
+    <div class="overlay-hint" id="trackHint"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></div><p>Запустіть камеру або відео у вкладці Детекція</p></div>
     <div class="fps-badge" id="trackFps">-- FPS</div>
     <div class="mode-badge">ТРЕКІНГ</div>
   </div>
@@ -310,8 +339,8 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:.6rem}
       <div class="toggle-row" style="margin-top:.3rem"><label>Показати ID</label><button class="toggle on" id="togTrackId"></button></div>
       <div class="toggle-row"><label>Траєкторія руху</label><button class="toggle on" id="togTrail"></button></div>
       <div class="toggle-row"><label>Вектор швидкості</label><button class="toggle" id="togVelocity"></button></div>
-      <button class="btn btn-secondary" id="btnClearTrails" style="margin-top:.4rem">🗑 Очистити траєкторії</button>
-      <button class="btn btn-secondary" id="btnResetTracker">↺ Скинути трекер</button>
+      <button class="btn btn-secondary" id="btnClearTrails" style="margin-top:8px">Очистити траєкторії</button>
+      <button class="btn btn-secondary" id="btnResetTracker">Скинути трекер</button>
     </div>
     <div class="sb-sec">
       <h3>Активні об'єкти</h3>
@@ -337,7 +366,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:.6rem}
 <div class="content" id="tab-train">
   <div class="canvas-wrap">
     <canvas id="trainCanvas"></canvas>
-    <div class="overlay-hint" id="trainHint"><div class="icon">🧠</div><p>Запустіть камеру у вкладці Детекція,<br>потім збирайте зразки тут</p></div>
+    <div class="overlay-hint" id="trainHint"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg></div><p>Запустіть камеру у вкладці Детекція,<br>потім збирайте зразки тут</p></div>
     <div class="mode-badge">ДАТАСЕТ</div>
   </div>
   <div class="sidebar">
@@ -347,8 +376,8 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:.6rem}
       <div class="toggle-row"><label>Кроп об'єкта YOLO</label><button class="toggle on" id="togCrop"></button></div>
       <div class="toggle-row"><label>Online-навчання</label><button class="toggle on" id="togOnline"></button></div>
       <div class="toggle-row"><label>Аугментація (×6)</label><button class="toggle on" id="togAugment"></button></div>
-      <button class="btn btn-primary" id="btnCapture" disabled>📸 Зберегти зразок</button>
-      <button class="btn btn-secondary" id="btnClearDs">🗑 Очистити датасет</button>
+      <button class="btn btn-primary" id="btnCapture" disabled>Зберегти зразок</button>
+      <button class="btn btn-secondary" id="btnClearDs">Очистити датасет</button>
       <p class="note">Зразок — це вирізаний YOLO-об'єкт (жовта рамка), тож модель вчиться на тому ж, що бачить під час детекції. Online: після кожного зразка модель донавчається кількома епохами. Аугментація: з кожного знімка додатково робиться 6 варіантів (дзеркало, яскравість, масштаб, поворот, колір).</p>
     </div>
     <div class="sb-sec">
@@ -363,16 +392,16 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:.6rem}
       <div class="ctrl-row"><label>Learning rate</label><span id="lrV">0.001</span></div>
       <input type="range" id="lrS" min="0" max="6" step="1" value="2">
       <div class="progress-wrap"><div class="progress-bar" id="trainProgress"></div></div>
-      <button class="btn btn-success" id="btnTrain" disabled>🧠 Повне навчання</button>
-      <button class="btn btn-secondary" id="btnSaveModel" disabled>💾 Зберегти модель</button>
-      <button class="btn btn-secondary" id="btnLoadModel" disabled>📂 Завантажити збережену</button>
+      <button class="btn btn-success" id="btnTrain" disabled>Повне навчання</button>
+      <button class="btn btn-secondary" id="btnSaveModel" disabled>Зберегти модель</button>
+      <button class="btn btn-secondary" id="btnLoadModel" disabled>Завантажити збережену</button>
     </div>
     <div class="sb-sec">
       <h3>Метрики</h3>
       <canvas id="metricsChart" width="456" height="240"></canvas>
       <div class="chart-legend">
-        <span><i style="background:#00d4ff"></i>loss</span><span><i style="background:#f59e0b"></i>val loss</span>
-        <span><i style="background:#10b981"></i>acc</span><span><i style="background:#c084fc"></i>val acc</span>
+        <span><i style="background:#2dd4bf"></i>loss</span><span><i style="background:#f59e0b"></i>val loss</span>
+        <span><i style="background:#60a5fa"></i>acc</span><span><i style="background:#c084fc"></i>val acc</span>
       </div>
       <div id="metricsSummary" class="note">Ще не навчалась</div>
       <div id="confMatrix"></div>
@@ -391,8 +420,8 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:.6rem}
 <!-- WebXR dom-overlay -->
 <div id="xrOverlay">
   <canvas id="xrCanvas"></canvas>
-  <button class="xr-exit" id="xrExit">✕ Вийти з AR</button>
-  <button class="xr-exit xr-clear" id="xrClear">🗑 Мітки</button>
+  <button class="xr-exit" id="xrExit">Вийти з AR</button>
+  <button class="xr-exit xr-clear" id="xrClear">Очистити мітки</button>
   <div id="xrInfo">AR</div>
 </div>
 
@@ -520,6 +549,10 @@ document.querySelectorAll('.tab').forEach(tab=>{
     if(!state.isRunning && state.lastFrame) renderActive(state.lastFrame,state.lastDets);
   });
 });
+// Вкладки доступні з клавіатури (Enter / пробіл)
+document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tab.click(); }
+}));
 
 // ══════════════════════════════════════════════════════
 // TOGGLES & SLIDERS
@@ -1302,7 +1335,7 @@ async function startCamera(){
   await vid.play();
   if(vid.readyState<2) await new Promise(res=>vid.addEventListener('loadeddata',res,{once:true}));
   log(`Камера: ${vid.videoWidth}×${vid.videoHeight} ✓`);
-  startLoop('🔴 LIVE');
+  startLoop('LIVE');
 }
 
 btnCam.addEventListener('click',async()=>{
@@ -1336,7 +1369,7 @@ fileIn.addEventListener('change',async()=>{
       await vid.play();
       if(vid.readyState<2) await new Promise(res=>vid.addEventListener('loadeddata',res,{once:true}));
       log(`Відео: ${f.name} (${vid.videoWidth}×${vid.videoHeight}) ✓`);
-      startLoop('🎞 ВІДЕО');
+      startLoop('ВІДЕО');
     }catch(e){ log(`Відео: ${e.message}`,'err'); }
     return;
   }
@@ -1352,7 +1385,7 @@ fileIn.addEventListener('change',async()=>{
       state.lastDets=dets; state.lastFrame=c;
       resetTracker(); updateTracker(dets);
       await renderActive(c,dets);
-      $('detectMode').textContent='🖼 ФОТО';
+      $('detectMode').textContent='ФОТО';
       log(`Фото: ${f.name} — ${dets.length} об'єктів`);
     };
     img.onerror=()=>{ URL.revokeObjectURL(url); log('Не вдалося відкрити зображення','err'); };
@@ -1478,7 +1511,7 @@ async function startAR(){
     xr.n=0; xr.busy=false; xr.camW=0; xr.distance=null; xr.pins=[]; xr.pendingPin=false;
     resetTracker();
     xrOverlay.classList.add('on');
-    $('detectMode').textContent='🥽 AR';
+    $('detectMode').textContent='AR';
     session.addEventListener('end',onAREnd);
     // Тап по екрану → закріпити мітку (обробляється в наступному кадрі, де доступний hit-test)
     session.addEventListener('select',()=>{ xr.pendingPin=true; });
@@ -1780,13 +1813,13 @@ function drawMetricsChart(xLabel){
   const pad={l:30,r:8,t:10,b:22};
   x.clearRect(0,0,W,H);
   const h=state.history, n=h.loss.length;
-  x.font='18px system-ui'; x.fillStyle='#4a6080';
+  x.font='18px Inter,system-ui'; x.fillStyle='#8b929c';
   if(!n){ x.fillText('немає даних',W/2-50,H/2); return; }
   const lossMax=Math.max(0.1,...h.loss,...h.val_loss.filter(v=>v!=null));
   const px=i=>pad.l+(n===1?0:(i/(n-1))*(W-pad.l-pad.r));
   const py=(v,max)=>pad.t+(1-v/max)*(H-pad.t-pad.b);
   // сітка
-  x.strokeStyle='#1e2d45'; x.lineWidth=1;
+  x.strokeStyle='#23272e'; x.lineWidth=1;
   for(let g=0;g<=4;g++){ const y=pad.t+g*(H-pad.t-pad.b)/4; x.beginPath(); x.moveTo(pad.l,y); x.lineTo(W-pad.r,y); x.stroke(); }
   x.fillText('100%',0,pad.t+6); x.fillText('0',14,H-pad.b+4);
   x.fillText(xLabel,W/2-40,H-2);
@@ -1796,9 +1829,9 @@ function drawMetricsChart(xLabel){
     arr.forEach((v,i)=>{ if(v==null||!isFinite(v)) return; const X=px(i),Y=py(Math.min(v,max),max); started?x.lineTo(X,Y):x.moveTo(X,Y); started=true; });
     x.stroke(); x.setLineDash([]);
   };
-  line(h.loss,lossMax,'#00d4ff');
+  line(h.loss,lossMax,'#2dd4bf');
   line(h.val_loss,lossMax,'#f59e0b',true);
-  line(h.acc,1,'#10b981');
+  line(h.acc,1,'#60a5fa');
   line(h.val_acc,1,'#c084fc',true);
 }
 
