@@ -255,10 +255,10 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 14px;height
       <div class="toggle-row"><label>Застосувати до детекцій</label><button class="toggle" id="togCustom" aria-label="Застосувати власну модель"></button></div>
       <div class="ctrl-row" style="margin-top:8px"><label for="unkS">Поріг «невідомо»</label><span id="unkV">0.60</span></div>
       <input type="range" id="unkS" min="30" max="95" value="60">
-      <div class="ctrl-row"><label for="simS">Мін. схожість із зразками</label><span id="simV">0.75</span></div>
-      <input type="range" id="simS" min="40" max="95" value="75">
+      <div class="ctrl-row"><label for="simS">Мін. схожість із зразками</label><span id="simV">0.60</span></div>
+      <input type="range" id="simS" min="30" max="95" value="60">
       <div class="toggle-row"><label>Шукати мої об'єкти по всьому кадру</label><button class="toggle" id="togSearch" aria-label="Шукати власні об'єкти по всьому кадру"></button></div>
-      <p class="note">Схожість: об'єкт має бути схожим на ваші зразки, інакше він «невідомо». Пошук знаходить ваші класи навіть там, де YOLO нічого не бачить (пунктирні рамки).</p>
+      <p class="note">Мітка вашої моделі додається до назви YOLO, лише якщо об'єкт схожий на ваші зразки більше, ніж на фон. Пошук знаходить ваші класи навіть там, де YOLO нічого не бачить (пунктирні рамки).</p>
       <p id="customStatus" class="note">Натренуйте модель у вкладці «Навчання»</p>
     </div>
     <div class="sb-sec">
@@ -860,6 +860,7 @@ function drawLabel(ctx,txt,x,y,col,font='bold 12px system-ui',h=18){
 // жоден зразок передбаченого класу → «невідомо».
 // ══════════════════════════════════════════════════════
 const simThr = () => num('simS')/100;
+const BG='\u0000bg';   // мітка прихованого класу «фон» у прототипах
 const classColor = idx => COLORS[(idx*7+3)%COLORS.length];
 
 function rebuildProtos(){
@@ -869,12 +870,14 @@ function rebuildProtos(){
   state.dataset.forEach(d=>{
     rows.push(d.feat); labs.push(d.label);
     if(d.augFeats){ rows.push(d.augFeats); for(let k=0;k<d.augFeats.shape[0];k++) labs.push(d.label); }
+    if(d.negFeats){ rows.push(d.negFeats); for(let k=0;k<d.negFeats.shape[0];k++) labs.push(BG); }
   });
   state.protos=tf.tidy(()=>{ const m=tf.concat(rows); return m.div(m.norm('euclidean',1,true).add(1e-8)); });
   state.protoLabels=labs;
 }
 
-// feats [B,D] → [{probs,idx,name,conf,sim}] (feats не звільняє)
+// feats [B,D] → [{probs,idx,name,conf,sim,simBg,bg}] (feats не звільняє)
+// Якщо модель має вихід «фон» (останній), а він переміг — об'єкт не наш.
 async function predictFeats(feats){
   const names=state.classNames, labs=state.protoLabels;
   const pred=state.classifier.predict(feats);
@@ -885,19 +888,31 @@ async function predictFeats(feats){
     const [P,SA]=await Promise.all([pred.array(), S?S.array():Promise.resolve(null)]);
     return P.map((row,i)=>{
       let idx=0; row.forEach((v,j)=>{ if(v>row[idx]) idx=j; });
-      let sim=null;
-      if(SA){ sim=0; const nm=names[idx], r=SA[i]; for(let j=0;j<r.length;j++) if(labs[j]===nm && r[j]>sim) sim=r[j]; }
-      return {probs:row, idx, name:names[idx]||'?', conf:row[idx], sim};
+      const bg=idx>=names.length;
+      let sim=null, simBg=null;
+      if(SA){
+        const nm=names[idx], r=SA[i]; sim=0;
+        for(let j=0;j<r.length;j++){
+          if(labs[j]===nm && r[j]>sim) sim=r[j];
+          if(labs[j]===BG && (simBg==null||r[j]>simBg)) simBg=r[j];
+        }
+      }
+      return {probs:row, idx, name:bg?'фон':(names[idx]||'?'), conf:row[idx], sim, simBg, bg};
     });
   } finally { pred.dispose(); S?.dispose(); }
 }
-const isUnknown = r => !r || r.conf<unknownThr() || (r.sim!=null && r.sim<simThr());
+// «Не моє», якщо: переміг фон; мала впевненість; мала схожість зі зразками класу
+// або фон схожіший за зразки класу.
+const isUnknown = r => !r || r.bg || r.conf<unknownThr()
+  || (r.sim!=null && (r.sim<simThr() || (r.simBg!=null && r.simBg>=r.sim)));
 
+// YOLO і власна модель працюють разом: назва COCO лишається завжди,
+// а мітка власної моделі додається, лише коли вона впевнена (інакше — як було без неї).
 function labelFor(det,custom){
-  if(custom && isUnknown(custom))
-    return {name:`невідомо (${COCO[det.classId]||'?'})`, conf:det.conf, col:'#94a3b8', unknown:true, sim:custom.sim};
-  if(custom) return {name:custom.name, conf:custom.conf, col:classColor(custom.idx), sim:custom.sim};
-  return {name:COCO[det.classId]||`cls${det.classId}`, conf:det.conf, col:COLORS[det.classId]||'#0ff'};
+  const coco=COCO[det.classId]||`cls${det.classId}`;
+  if(custom && !isUnknown(custom))
+    return {name:`${custom.name} (${coco})`, conf:custom.conf, col:classColor(custom.idx), sim:custom.sim, custom:true};
+  return {name:coco, conf:det.conf, col:COLORS[det.classId]||'#0ff', sim:custom?custom.sim:undefined};
 }
 
 async function drawDets(canvas,ctx,srcCanvas,dets){
@@ -1004,13 +1019,14 @@ function scheduleClassify(src){
   predictFeats(feats).then(res=>{
     if(names!==state.classNames) return;            // модель перебудували, поки рахували
     pick.forEach(([id],i)=>{
-      const r=res[i], p=Array.from(r.probs);
+      const r=res[i], p=Array.from(r.probs), n=p.length;
       const prev=state.trackLabels.get(id);
-      if(prev && prev.probs.length===nc) for(let j=0;j<nc;j++) p[j]=prev.probs[j]*0.5+p[j]*0.5;
-      let idx=0; for(let j=1;j<nc;j++) if(p[j]>p[idx]) idx=j;
+      if(prev && prev.probs.length===n) for(let j=0;j<n;j++) p[j]=prev.probs[j]*0.5+p[j]*0.5;
+      let idx=0; for(let j=1;j<n;j++) if(p[j]>p[idx]) idx=j;
+      const bg=idx>=nc;
       let sim=r.idx===idx?r.sim:(prev?.sim??r.sim);
       if(prev && prev.idx===idx && prev.sim!=null && sim!=null) sim=prev.sim*0.5+sim*0.5;
-      state.trackLabels.set(id,{probs:p,name:names[idx]||'?',conf:p[idx],idx,sim,t:performance.now()});
+      state.trackLabels.set(id,{probs:p,name:bg?'фон':(names[idx]||'?'),conf:p[idx],idx,sim,simBg:r.simBg,bg,t:performance.now()});
     });
   }).catch(e=>console.warn(e)).finally(()=>{ feats.dispose(); clsBusy=false; });
 }
@@ -1930,20 +1946,44 @@ btnCapture.addEventListener('click',async()=>{
 
   const feat=embedCanvases([crop]);
   const augFeats=state.augment?embedCanvases(augmentViews(crop)):null;   // [6,D]
-  state.dataset.push({img:th.toDataURL('image/jpeg',0.8),label,feat,augFeats});
+  // Негативи «фон»: інші об'єкти YOLO та випадкові ділянки того самого кадру поза прицілом.
+  // З ними модель вчиться відповідати «це не моє», а не впихати склянку в «Іграшку».
+  const aimBox=det?det.xyxy:state.cropMode?centerBox(src):null;
+  const negCrops=aimBox?negativeCrops(src,aimBox,state.lastDets):[];
+  const negFeats=negCrops.length?embedCanvases(negCrops):null;
+  state.dataset.push({img:th.toDataURL('image/jpeg',0.8),label,feat,augFeats,negFeats});
   rebuildProtos(); win.hits.clear();
   renderDataset(); updateTrainBtn();
-  log(`Зразок "${label}" ${det?'(кроп '+COCO[det.classId]+')':state.cropMode?'(центр кадру)':'(весь кадр)'}${augFeats?' +6 аугм.':''} — всього ${state.dataset.length}`);
+  log(`Зразок "${label}" ${det?'(кроп '+COCO[det.classId]+')':state.cropMode?'(центр кадру)':'(весь кадр)'}${augFeats?' +6 аугм.':''}${negFeats?` +${negCrops.length} фон`:''} — всього ${state.dataset.length}`);
 
-  if(state.onlineTrain && datasetClasses().length>=2) trainClassifier({epochs:ONLINE_EPOCHS,online:true});
+  if(state.onlineTrain && canTrain()) trainClassifier({epochs:ONLINE_EPOCHS,online:true});
 });
 
+// Негативні кропи: YOLO-об'єкти, що не перетинаються з прицілом, + випадкові вікна пошуку
+function negativeCrops(src,aimBox,dets){
+  const out=[];
+  for(const d of dets){
+    if(out.length>=3) break;
+    if(iou(d.xyxy,aimBox)<0.1 && boxArea(d.xyxy)>400) out.push(cropCanvas(src,d.xyxy,0.05));
+  }
+  const wins=buildWindows(src.width,src.height).filter(w=>iou(w,aimBox)<0.05);
+  for(let k=0;k<4 && wins.length;k++){
+    const w=wins.splice(Math.floor(Math.random()*wins.length),1)[0];
+    out.push(cropCanvas(src,w));
+  }
+  return out;
+}
+function hasNegatives(){ return state.dataset.some(d=>d.negFeats); }
+// 1 клас + фон — теж модель («моє / не моє»); інакше потрібно ≥2 класи
+function canTrain(){ const n=datasetClasses().length; return n>=2 || (n>=1 && hasNegatives()); }
+
 function datasetClasses(){ return [...new Set(state.dataset.map(d=>d.label))].sort(); }
-function disposeItem(d){ d?.feat?.dispose(); d?.augFeats?.dispose(); }
+function disposeItem(d){ d?.feat?.dispose(); d?.augFeats?.dispose(); d?.negFeats?.dispose(); }
 
 function renderDataset(){
   const nAug=state.dataset.reduce((s,d)=>s+(d.augFeats?d.augFeats.shape[0]:0),0);
-  $('dsCount').textContent=state.dataset.length+(nAug?` (+${nAug} аугм.)`:'');
+  const nNeg=state.dataset.reduce((s,d)=>s+(d.negFeats?d.negFeats.shape[0]:0),0);
+  $('dsCount').textContent=state.dataset.length+(nAug?` (+${nAug} аугм.)`:'')+(nNeg?`, фон: ${nNeg}`:'');
   const counts={};
   state.dataset.forEach(d=>counts[d.label]=(counts[d.label]||0)+1);
   $('classChips').innerHTML=Object.entries(counts).map(([k,v])=>`<span class="chip">${esc(k)}: ${v}</span>`).join('');
@@ -1965,8 +2005,8 @@ datasetGrid.addEventListener('click',e=>{
 
 function updateTrainBtn(){
   const nc=datasetClasses().length;
-  btnTrain.disabled = state.dataset.length<4 || nc<2 || state.training;
-  btnTrain.title = nc<2?'Потрібно мінімум 2 класи':state.dataset.length<4?'Потрібно мінімум 4 зразки':'';
+  btnTrain.disabled = state.dataset.length<4 || !canTrain() || state.training;
+  btnTrain.title = !canTrain()?'Потрібно мінімум 2 класи (або 1 клас + автоматичний фон)':state.dataset.length<4?'Потрібно мінімум 4 зразки':'';
 }
 
 btnClearDs.addEventListener('click',()=>{
@@ -2026,12 +2066,12 @@ async function computeConfusion(items,title){
   items.forEach((d,i)=>{
     const t=classes.indexOf(d.label); if(t<0) return;
     const row=probs[i]; let p=0; row.forEach((v,j)=>{ if(v>row[p]) p=j; });
-    const col=row[p]<thr?nc:p;
+    const col=(p>=nc||row[p]<thr)?nc:p;          // фон або нижче порогу → «?»
     M[t][col]++;
     if(col===t) correct++; if(col===nc) unknown++;
   });
   const short=s=>esc(s.length>7?s.slice(0,6)+'…':s);
-  let html=`<table class="cm"><tr><th title="справжній \\ передбачений">✓\\→</th>${classes.map(c=>`<th title="${esc(c)}">${short(c)}</th>`).join('')}<th title="нижче порогу">?</th></tr>`;
+  let html=`<table class="cm"><tr><th title="справжній \\ передбачений">✓\\→</th>${classes.map(c=>`<th title="${esc(c)}">${short(c)}</th>`).join('')}<th title="фон або нижче порогу">?</th></tr>`;
   M.forEach((row,t)=>{
     const tot=row.reduce((a,b)=>a+b,0)||1;
     html+=`<tr><th title="${esc(classes[t])}">${short(classes[t])}</th>`+row.map((v,j)=>{
@@ -2058,15 +2098,16 @@ function splitDataset(items,classes,valFrac=0.2){
 }
 
 // X/Y з датасету; аугментовані ознаки — лише для навчальної частини
-function buildXY(items,classes,withAug){
+function buildXY(items,classes,withAug,withNeg,depth){
   return tf.tidy(()=>{
-    const xs=[], ys=[];
+    const xs=[], ys=[], bg=classes.length;
     items.forEach(d=>{
       const t=classes.indexOf(d.label);
       xs.push(d.feat); ys.push(t);
       if(withAug && d.augFeats){ xs.push(d.augFeats); for(let k=0;k<d.augFeats.shape[0];k++) ys.push(t); }
+      if(withNeg && d.negFeats){ xs.push(d.negFeats); for(let k=0;k<d.negFeats.shape[0];k++) ys.push(bg); }
     });
-    return {x:tf.concat(xs), y:tf.oneHot(tf.tensor1d(ys,'int32'),classes.length)};
+    return {x:tf.concat(xs), y:tf.oneHot(tf.tensor1d(ys,'int32'),depth)};
   });
 }
 
@@ -2085,21 +2126,24 @@ function buildClassifier(dim,nc,lr){
 async function trainClassifier({epochs,online=false}){
   if(state.training){ if(online) state.pendingTrain=true; return; }
   const classes=datasetClasses();
-  if(classes.length<2) return;
+  if(!canTrain()) return;
+  const useBg=hasNegatives();
+  const units=classes.length+(useBg?1:0);       // останній вихід — прихований клас «фон»
   state.training=true; updateTrainBtn();
   const lr=currentLR();
   let tr=null, va=null;
   try{
     const dim=state.dataset[0].feat.shape[1];
     const same=state.classifier && classes.join('\u0001')===state.classNames.join('\u0001')
-               && state.classifier.inputs[0].shape[1]===dim;
+               && state.classifier.inputs[0].shape[1]===dim
+               && state.classifier.outputs[0].shape[1]===units;
     // Повне навчання — з нуля; online — донавчання існуючої моделі (якщо набір класів не змінився)
     if(!online || !same){
       if(online) epochs=Math.max(epochs,15);   // нова голова (новий клас) — більше епох
       state.classifierReady=false;
       state.trackLabels.clear(); win.hits.clear();
       state.classifier?.dispose();
-      state.classifier=buildClassifier(dim,classes.length,lr);
+      state.classifier=buildClassifier(dim,units,lr);
       state.classNames=classes;
       resetHistory();
     }
@@ -2107,11 +2151,11 @@ async function trainClassifier({epochs,online=false}){
     // Повне навчання: відкладаємо валідаційну вибірку. Online: вчимося на всьому.
     const {train,val}=online?{train:state.dataset,val:[]}:splitDataset(state.dataset,classes);
     const useAug=state.augment;
-    tr=buildXY(train,classes,useAug);
-    if(val.length) va=buildXY(val,classes,false);
+    tr=buildXY(train,classes,useAug,useBg,units);
+    if(val.length) va=buildXY(val,classes,false,false,units);
 
     if(!online){
-      tlog(`\nКласи: ${classes.join(', ')}`);
+      tlog(`\nКласи: ${classes.join(', ')}${useBg?' + фон (авто)':''}`);
       tlog(`Навчальних: ${train.length}${useAug?` (+аугм. → ${tr.x.shape[0]})`:''}, валідаційних: ${val.length}`);
       tlog(`Epochs: ${epochs}, LR: ${lr}`);
       if(!val.length) tlog('ℹ Для валідації потрібно ≥4 зразки в класі');
@@ -2178,11 +2222,13 @@ async function liveClassify(src,det){
     const [r]=await predictFeats(feats);
     const probs=r.probs, maxI=r.idx;
     const rows=[...probs].map((p,i)=>({p,i})).sort((a,b)=>b.p-a.p).slice(0,3)
-      .map(({p,i})=>`<div style="display:flex;justify-content:space-between"><span>${esc(state.classNames[i])}</span><span style="font-variant-numeric:tabular-nums">${(p*100).toFixed(1)}%</span></div>`).join('');
+      .map(({p,i})=>`<div style="display:flex;justify-content:space-between"><span>${esc(state.classNames[i]??'фон')}</span><span style="font-variant-numeric:tabular-nums">${(p*100).toFixed(1)}%</span></div>`).join('');
     const simLine=r.sim!=null
-      ? `<div style="margin-top:6px;font-size:12px;color:var(--muted)">Схожість із зразками «${esc(r.name)}»: <b style="color:${r.sim<simThr()?'var(--red)':'var(--text)'}">${r.sim.toFixed(2)}</b> (поріг ${simThr().toFixed(2)})</div>`
+      ? `<div style="margin-top:6px;font-size:12px;color:var(--muted)">Схожість «${esc(r.name)}»: <b style="color:${r.sim<simThr()?'var(--red)':'var(--text)'}">${r.sim.toFixed(2)}</b> (поріг ${simThr().toFixed(2)})${r.simBg!=null?` · з фоном: <b>${r.simBg.toFixed(2)}</b>`:''}</div>`
       : `<div style="margin-top:6px;font-size:12px;color:var(--muted)">Схожість недоступна: датасет порожній (модель завантажено без зразків)</div>`;
-    const head=isUnknown(r)
+    const head=r.bg
+      ? `<strong style="color:#94a3b8">фон / не моє</strong> — ${(r.conf*100).toFixed(1)}%`
+      : isUnknown(r)
       ? `<strong style="color:#94a3b8">невідомо</strong> — найближче ${esc(r.name)} ${(r.conf*100).toFixed(1)}%`
       : `<strong style="color:var(--accent)">${esc(r.name)}</strong> — ${(r.conf*100).toFixed(1)}%`;
     classResult.innerHTML=`${head}${simLine}<div style="margin-top:6px;font-size:12px">${rows}</div>`;
