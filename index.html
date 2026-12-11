@@ -186,6 +186,12 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 14px;height
 /* Mobile */
 button,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tab-ic{display:none}
+[hidden]{display:none!important}
+.start-cta{pointer-events:none;gap:14px}
+.start-cta .btn{pointer-events:auto}
+.btn-big{width:auto;min-height:52px;padding:0 24px;font-size:16px;border-radius:14px}
+#btnCam.recording{background:#2a1517;color:var(--red)}
+#btnCam.recording:not(:disabled):hover{background:#3a1c1f}
 .dock .btn-icon{min-width:44px;padding:0}
 .dock-label{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -204,7 +210,7 @@ button,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .content.active{flex-direction:column}
   .main-col{display:contents}
   /* Відео лишається на екрані, поки крутите повзунки під ним */
-  .canvas-wrap{position:sticky;top:env(safe-area-inset-top);z-index:20;flex:none;width:100%;height:auto;aspect-ratio:var(--ar,4/3);
+  .canvas-wrap{position:sticky;top:env(safe-area-inset-top);z-index:20;flex:none;width:100%;height:auto;aspect-ratio:var(--ar,3/4);
                max-height:50dvh;min-height:200px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
   .stat-row{order:2;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
   .stat-row .stat{padding:8px 10px;border-radius:10px}
@@ -217,6 +223,8 @@ button,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .dock{bottom:10px;padding:4px;gap:4px}
   .dock .btn{padding:0 12px;font-size:13px}
   .overlay-hint p{font-size:13px}
+  .hide-sm{display:none}
+  .dock .btn{min-width:44px}
   input[type=range]{height:28px}
 }
 
@@ -270,15 +278,18 @@ button,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <div class="canvas-wrap">
       <video id="vid" autoplay muted playsinline></video>
       <canvas id="detectCanvas"></canvas>
-      <div class="overlay-hint" id="detectHint"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div><p>Запустіть камеру або завантажте фото / відео</p></div>
+      <div class="overlay-hint start-cta" id="detectHint">
+        <button class="btn btn-primary btn-big" id="btnCamBig" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Увімкнути камеру</span></button>
+        <p id="camHintText">Завантаження моделі…</p>
+      </div>
       <div class="fps-badge" id="detectFps">-- FPS</div>
       <div class="mode-badge" id="detectMode">ГОТОВО</div>
       <div class="dock" role="toolbar" aria-label="Джерело">
-        <button class="btn btn-primary" id="btnCam" disabled>Камера</button>
-        <button class="btn btn-ghost" id="btnFile">Фото / відео</button>
+        <button class="btn btn-primary" id="btnCam" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span id="btnCamText">Камера</span></button>
+        <button class="btn btn-ghost" id="btnFile" aria-label="Фото або відео з пристрою" title="Фото / відео"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span class="hide-sm">Файл</span></button>
         <button class="btn btn-ghost btn-icon" id="btnFlip" hidden aria-label="Перемкнути камеру" title="Перемкнути камеру (фронтальна / основна)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-3l-2-3H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M9 13.5a3 3 0 0 1 5.2-2M15 12.5a3 3 0 0 1-5.2 2"/><path d="M14 9.5v2h-2M10 16.5v-2h2"/></svg></button>
         <button class="btn btn-ghost" id="btnAR" title="WebXR AR: Android + Chrome + ARCore, HTTPS. Тап — закріпити 3D-мітку">AR</button>
-        <button class="btn btn-danger" id="btnStop" disabled aria-label="Стоп" title="Стоп"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+        <button class="btn btn-danger" id="btnStop" disabled hidden aria-label="Стоп" title="Стоп"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
       </div>
       <input type="file" id="fileIn" accept="image/*,video/*" style="display:none">
     </div>
@@ -772,7 +783,7 @@ async function loadTF(){
 // Ефекти OpenCV та навчання підхоплюються автоматично, коли їхні бібліотеки догрузяться.
 function checkReady(){
   if(state.ortSession && btnCam.disabled){
-    btnCam.disabled=false;
+    btnCam.disabled=false; $('btnCamBig').disabled=false; $('camHintText').textContent='або завантажте фото / відео кнопкою з картинкою внизу';
     log('Камера доступна ✓');
   }
   btnCapture.disabled=!state.mobilenet; $('btnCaptureDock').disabled=btnCapture.disabled;
@@ -1553,11 +1564,13 @@ function stopSources(){
   vid.srcObject=null;
   if(state.videoURL){ URL.revokeObjectURL(state.videoURL); state.videoURL=null; vid.removeAttribute('src'); vid.load(); }
   btnStop.disabled=true;
+  updateCamButton();
 }
 
 function startLoop(modeText){
   state.isRunning=true;
   btnStop.disabled=false;
+  updateCamButton();
   $('detectMode').textContent=modeText;
   resetFps(); resetTracker();
   mainLoop();
@@ -1595,7 +1608,17 @@ $('btnCaptureDock').addEventListener('click',()=>btnCapture.click());
 const syncCaptureLabel=()=>{ $('captureDockLabel').textContent=`Зберегти «${classLabel.value.trim()||'object'}»`; };
 classLabel.addEventListener('input',syncCaptureLabel);
 
+// Одна кнопка: увімкнути камеру / зупинити (камеру або відео)
+function updateCamButton(){
+  const rec=state.isRunning;
+  btnCam.classList.toggle('recording',rec);
+  btnCam.classList.toggle('btn-primary',!rec);
+  $('btnCamText').textContent=rec?'Стоп':'Камера';
+  btnCam.setAttribute('aria-label',rec?'Зупинити':'Увімкнути камеру');
+}
+$('btnCamBig').addEventListener('click',()=>btnCam.click());
 btnCam.addEventListener('click',async()=>{
+  if(state.isRunning){ btnStop.click(); return; }
   try{ await startCamera(); }
   catch(e){
     const hint = e.name==='NotAllowedError' ? 'Доступ заборонено — дозвольте камеру в налаштуваннях сайту (значок 🔒 біля адреси).'
