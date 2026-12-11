@@ -568,16 +568,31 @@ async function loadONNX(){
   ort.env.wasm.numThreads = crossOriginIsolated ? Math.min(4,navigator.hardwareConcurrency||4) : 1;
   if(!crossOriginIsolated) log('crossOriginIsolated=false → 1 потік (повільніше)','warn');
 
-  let lastErr=null;
+  if(location.protocol==='file:'){
+    log('Сторінку відкрито як файл (file://) — браузер не дасть завантажити модель. Запустіть через сервер: python -m http.server або GitHub Pages','err');
+    setStatus('Помилка','error');
+    return;
+  }
+
+  // Завантажуємо модель самі (fetch → байти), щоб бачити точну причину помилки
+  const errors=[];
+  let bytes=null, okPath=null;
   for(const path of MODEL_PATHS){
     try{
-      state.ortSession = await ort.InferenceSession.create(path,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
-      log(`Модель завантажено: ${path}`);
-      break;
-    }catch(e){ lastErr=e; }
+      bytes=await fetchModelBytes(path);
+      okPath=path; break;
+    }catch(e){ errors.push(`${path}: ${e.message}`); }
   }
-  if(!state.ortSession){
-    log(`Помилка ONNX: модель не знайдено (${MODEL_PATHS.join(' або ')}). ${lastErr?.message||''}`,'err');
+  if(!bytes){
+    errors.forEach(m=>log(`Модель ${m}`,'err'));
+    setStatus('Помилка','error');
+    return;
+  }
+  try{
+    state.ortSession = await ort.InferenceSession.create(bytes,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
+    log(`Модель завантажено: ${okPath} (${(bytes.byteLength/1048576).toFixed(1)} МБ)`);
+  }catch(e){
+    log(`ONNX Runtime не зміг відкрити ${okPath}: ${e.message}`,'err');
     setStatus('Помилка','error');
     return;
   }
@@ -601,6 +616,20 @@ async function loadONNX(){
   }
   log(`Вхід ${state.inputName} ${state.inputSize}×${state.inputSize}, вихід ${state.outputName} ✓`);
   checkReady();
+}
+
+async function fetchModelBytes(path){
+  const res=await fetch(path,{cache:'no-cache'});
+  if(!res.ok) throw new Error(`HTTP ${res.status} — файлу немає за цим шляхом`);
+  const buf=new Uint8Array(await res.arrayBuffer());
+  const head=new TextDecoder().decode(buf.slice(0,64));
+  if(head.startsWith('version https://git-lfs'))
+    throw new Error('це вказівник Git LFS, а не модель. GitHub Pages не віддає LFS-файли — завантажте .onnx без LFS');
+  if(/^\s*</.test(head))
+    throw new Error('сервер повернув HTML-сторінку замість моделі (файл не знайдено)');
+  if(buf.byteLength<100000)
+    throw new Error(`файл замалий (${buf.byteLength} байт) — схоже, він пошкоджений`);
+  return buf;
 }
 
 // ══════════════════════════════════════════════════════
