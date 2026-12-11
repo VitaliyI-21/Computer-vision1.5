@@ -6,9 +6,7 @@
 <meta name="theme-color" content="#0d0f12"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <script>
-// Телефон визначаємо не лише за шириною сторінки: у режимі «Сайт для ПК» Chrome
-// повідомляє ширину ~980px, хоча екран фізично вузький. Тому враховуємо фізичний
-// розмір екрана та сенсорне керування.
+// ── Визначення телефона ──
 (function(){
   var de=document.documentElement;
   function upd(){
@@ -16,7 +14,6 @@
     var sMin=Math.min(screen.width,screen.height), sMax=Math.max(screen.width,screen.height);
     var phoneScreen=coarse&&sMin<=600;
     var w=window.innerWidth, h=window.innerHeight;
-    // «Сайт для ПК»: сторінка ~980px на вузькому екрані → збільшуємо, щоб текст не був дрібним
     var devW=w>h?sMax:sMin, z=1;
     if(phoneScreen&&w>devW*1.25) z=w/devW;
     de.style.zoom=z>1?z.toFixed(3):'';
@@ -34,9 +31,7 @@
 <title>CV Vision — Computer Vision</title>
 
 <script>
-// ── Cross-Origin Isolation (для багатопотокового ONNX Runtime на GitHub Pages) ──
-// Перезавантажуємо сторінку один раз, коли service worker став активним,
-// але сторінка ще не ізольована. Якщо ізоляція вже є — скидаємо прапорець.
+// ── Cross-origin isolation (GitHub Pages) ──
 (function(){
   if (window.crossOriginIsolated) { sessionStorage.removeItem('coi-reload'); return; }
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
@@ -60,7 +55,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
-/* ── Дизайн C: сучасний темний дашборд ── */
+/* ── Дизайн C ── */
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
   --bg:#0d0f12;--surf:#15181d;--surf2:#1b1f25;--border:#23272e;--border2:#2e343d;
@@ -106,25 +101,25 @@ video#vid{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 .mode-badge{right:16px;display:flex;align-items:center;gap:6px}
 .mode-badge::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--accent)}
 
-/* Док із кнопками поверх відео */
+/* ── Док із кнопками поверх відео ── */
 .dock{position:absolute;bottom:16px;left:12px;right:12px;margin:0 auto;width:fit-content;display:flex;gap:6px;background:rgba(13,15,18,.9);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:14px;padding:6px;z-index:2;max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
 .dock .btn{width:auto;min-height:44px;padding:0 18px;margin:0}
 
-/* Рядок статистики над відео */
+/* ── Рядок статистики над відео ── */
 .stat-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;flex-shrink:0}
 .stat-row .stat{background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
 .stat-row .stat .v{font-size:26px;margin-top:4px;order:2}
 .stat-row .stat{display:flex;flex-direction:column}
 .stat-row .stat .l{order:1;margin:0}
 
-/* ── Sidebar: колонка карток ── */
+/* ── Sidebar ── */
 .sidebar{width:340px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;flex-shrink:0;padding-right:2px}
 .sb-sec{background:var(--surf);border:1px solid var(--border);border-radius:var(--radius);padding:18px;flex-shrink:0}
 .sb-sec h3{font-size:14px;font-weight:600;color:var(--text);margin-bottom:12px;letter-spacing:0;text-transform:none}
 .note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.55}
 code{font-size:12px;background:var(--bg);padding:1px 5px;border-radius:5px;color:var(--text2)}
 
-/* Buttons */
+/* ── Buttons ── */
 .btn{width:100%;min-height:44px;padding:0 16px;border-radius:var(--radius-s);border:0;cursor:pointer;font-size:14px;font-weight:500;transition:background .15s,opacity .15s;display:flex;align-items:center;justify-content:center;gap:8px}
 .btn svg{flex-shrink:0}
 .btn:disabled{opacity:.4;cursor:not-allowed}
@@ -141,19 +136,19 @@ code{font-size:12px;background:var(--bg);padding:1px 5px;border-radius:5px;color
 .btn-success:not(:disabled):hover{background:#5eead4}
 .dock .btn-danger{min-width:44px;padding:0}
 
-/* Sliders */
+/* ── Sliders ── */
 .ctrl-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
 .ctrl-row label{font-size:14px;color:var(--text2)}
 .ctrl-row span{font-size:14px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 14px;height:20px}
 
-/* Stats grid (у сайдбарах інших вкладок) */
+/* ── Stats grid ── */
 .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .stat{background:var(--bg);border-radius:12px;padding:12px}
 .stat .v{font-size:22px;font-weight:700;color:var(--text);line-height:1.1;font-variant-numeric:tabular-nums}
 .stat .l{font-size:12px;color:var(--muted);margin-top:4px}
 
-/* Detection list */
+/* ── Detection list ── */
 .det-list{list-style:none;display:flex;flex-direction:column;max-height:220px;overflow-y:auto}
 .det-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
 .det-item:last-child{border-bottom:0}
@@ -162,11 +157,11 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 14px;height
 .det-conf{font-weight:600;font-size:13px;color:var(--text2);font-variant-numeric:tabular-nums}
 .empty{color:var(--muted);font-size:13px}
 
-/* Log */
+/* ── Log ── */
 #logBox{font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);max-height:120px;overflow-y:auto;background:var(--bg);border-radius:var(--radius-s);padding:10px 12px}
 .log-ok{color:var(--text2)}.log-warn{color:var(--yellow)}.log-err{color:var(--red)}
 
-/* Toggle */
+/* ── Toggle ── */
 .toggle-row{display:flex;align-items:center;justify-content:space-between;min-height:40px;gap:12px}
 .toggle-row label{font-size:14px;color:var(--text)}
 .toggle{width:44px;height:26px;background:var(--border2);border-radius:999px;position:relative;cursor:pointer;transition:background .2s;border:none;flex-shrink:0}
@@ -174,7 +169,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 14px;height
 .toggle::after{content:'';position:absolute;width:20px;height:20px;background:var(--muted);border-radius:50%;top:3px;left:3px;transition:left .2s,background .2s}
 .toggle.on::after{left:21px;background:#fff}
 
-/* Dataset */
+/* ── Dataset ── */
 .dataset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:200px;overflow-y:auto;margin-top:10px}
 .ds-thumb{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid var(--border)}
 .ds-thumb img{width:100%;height:100%;object-fit:cover}
@@ -199,17 +194,18 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 14px;height
 .cm td.diag{outline:1px solid var(--green);outline-offset:-1px}
 #trainLog{font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:130px;overflow-y:auto;background:var(--bg);border-radius:var(--radius-s);padding:10px 12px;color:var(--muted);white-space:pre-wrap}
 
-/* AR overlay (dom-overlay root) */
+/* ── AR overlay ── */
 #xrOverlay{position:fixed;inset:0;z-index:100;display:none;pointer-events:none;font-family:Inter,system-ui,sans-serif}
 #xrOverlay.on{display:block}
 #xrCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
-#xrInfo{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(13,15,18,.85);color:#fff;border-radius:999px;padding:8px 16px;font-size:14px;text-align:center;max-width:90%}
-.xr-exit.xr-clear{top:auto;bottom:72px}
-.xr-exit{position:absolute;top:16px;left:50%;transform:translateX(-50%);min-height:44px;background:rgba(13,15,18,.9);color:#fff;border:1px solid var(--border2);border-radius:12px;padding:0 18px;font:600 14px Inter,sans-serif;cursor:pointer;pointer-events:auto}
+#xrInfo{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(13,15,18,.75);backdrop-filter:blur(8px);color:#fff;border-radius:999px;padding:6px 14px;font-size:13px;text-align:center;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xr-btn{position:absolute;top:calc(12px + env(safe-area-inset-top));min-height:44px;display:flex;align-items:center;gap:6px;background:rgba(13,15,18,.75);backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:0 16px;font:600 13px Inter,sans-serif;cursor:pointer;pointer-events:auto}
+#xrExit{right:calc(12px + env(safe-area-inset-right));min-width:44px;padding:0;justify-content:center}
+#xrClear{left:calc(12px + env(safe-area-inset-left))}
 
 .trail-canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
 
-/* Mobile */
+/* ── Кнопки камери, сенсор ── */
 button,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tab-ic{display:none}
 [hidden]{display:none!important}
@@ -221,7 +217,7 @@ button,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .dock .btn-icon{min-width:44px;padding:0}
 .dock-label{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* ── Телефон (портрет): нижня панель вкладок, відео «прилипає» вгорі ── */
+/* ── Телефон ── */
 html.mob body{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 html.mob header{padding:calc(10px + env(safe-area-inset-top)) 16px 0;gap:12px}
 html.mob .brand{flex:1}
@@ -234,7 +230,7 @@ html.mob .tab.active{background:var(--border);color:var(--accent)}
 html.mob .content{padding:10px 12px 16px;gap:12px;overflow:visible}
 html.mob .content.active{flex-direction:column}
 html.mob .main-col{display:contents}
-/* Відео лишається на екрані, поки крутите повзунки під ним */
+
 html.mob .canvas-wrap{position:sticky;top:env(safe-area-inset-top);z-index:20;flex:none;width:100%;height:auto;aspect-ratio:var(--ar,3/4);
                max-height:50dvh;min-height:200px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 html.mob .stat-row{order:2;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -253,7 +249,7 @@ html.mob .hide-sm{display:none}
 html.mob .dock .btn{min-width:44px}
 html.mob input[type=range]{height:28px}
 
-/* ── Телефон у ландшафті: відео ліворуч, налаштування праворуч ── */
+/* ── Телефон у ландшафті ── */
 html.mob.land body{height:100dvh;overflow:hidden;padding-bottom:0}
 html.mob.land .content{overflow:hidden}
 html.mob.land header{padding:6px calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));flex-wrap:nowrap;gap:10px}
@@ -289,7 +285,7 @@ html.mob.land .sidebar{width:290px;overflow-y:auto;order:0}
   <span class="hbadge loading" id="statusBadge">Завантаження…</span>
 </header>
 
-<!-- ═══════════════ TAB: DETECT ═══════════════ -->
+<!-- TAB: DETECT -->
 <div class="content active" id="tab-detect">
   <div class="main-col">
     <div class="stat-row">
@@ -335,7 +331,6 @@ html.mob.land .sidebar{width:290px;overflow-y:auto;order:0}
       <div class="ctrl-row"><label for="simS">Мін. схожість із зразками</label><span id="simV">0.60</span></div>
       <input type="range" id="simS" min="30" max="95" value="60">
       <div class="toggle-row"><label>Шукати мої об'єкти по всьому кадру</label><button class="toggle" id="togSearch" aria-label="Шукати власні об'єкти по всьому кадру"></button></div>
-      <p class="note">Мітка вашої моделі додається до назви YOLO, лише якщо об'єкт схожий на ваші зразки більше, ніж на фон. Пошук знаходить ваші класи навіть там, де YOLO нічого не бачить (пунктирні рамки).</p>
       <p id="customStatus" class="note">Натренуйте модель у вкладці «Навчання»</p>
     </div>
     <div class="sb-sec">
@@ -349,7 +344,7 @@ html.mob.land .sidebar{width:290px;overflow-y:auto;order:0}
   </div>
 </div>
 
-<!-- ═══════════════ TAB: SEGMENT ═══════════════ -->
+<!-- TAB: SEGMENT -->
 <div class="content" id="tab-segment">
   <div class="canvas-wrap">
     <canvas id="segCanvas"></canvas>
@@ -391,15 +386,10 @@ html.mob.land .sidebar{width:290px;overflow-y:auto;order:0}
         <div class="stat"><div class="v" id="segMs">--</div><div class="l">Сегм. мс</div></div>
       </div>
     </div>
-    <div class="sb-sec" style="flex:1;color:var(--muted);font-size:.75rem;line-height:1.6">
-      <h3>Що відбувається</h3>
-      <p style="margin-top:.3rem"><b>Маски:</b> YOLO дає рамку → вона стає початковим прямокутником для <code>cv.grabCut</code> → піксельна маска об'єкта (передній план / фон).<br>
-      <b>Контури:</b> RGBA→GRAY → GaussianBlur → Canny → findContours → drawContours.</p>
-    </div>
   </div>
 </div>
 
-<!-- ═══════════════ TAB: TRACK ═══════════════ -->
+<!-- TAB: TRACK -->
 <div class="content" id="tab-track">
   <div class="canvas-wrap">
     <canvas id="trackCanvas"></canvas>
@@ -436,14 +426,10 @@ html.mob.land .sidebar{width:290px;overflow-y:auto;order:0}
         <div class="stat"><div class="v" id="trackLost">0</div><div class="l">Втрачено</div></div>
       </div>
     </div>
-    <div class="sb-sec" style="color:var(--muted);font-size:.72rem;line-height:1.6">
-      <h3>Алгоритм</h3>
-      <p>SORT-подібний: прогноз положення за швидкістю → матриця IoU (лише однакові класи) → жадібне зіставлення за спаданням IoU → нові / втрачені треки.</p>
-    </div>
   </div>
 </div>
 
-<!-- ═══════════════ TAB: TRAIN ═══════════════ -->
+<!-- TAB: TRAIN -->
 <div class="content" id="tab-train">
   <div class="canvas-wrap">
     <canvas id="trainCanvas"></canvas>
@@ -462,7 +448,6 @@ html.mob.land .sidebar{width:290px;overflow-y:auto;order:0}
       <div class="toggle-row"><label>Аугментація (×6)</label><button class="toggle on" id="togAugment"></button></div>
       <button class="btn btn-primary" id="btnCapture" disabled>Зберегти зразок</button>
       <button class="btn btn-secondary" id="btnClearDs">Очистити датасет</button>
-      <p class="note">Зразок — це вирізаний YOLO-об'єкт (жовта рамка), тож модель вчиться на тому ж, що бачить під час детекції. Online: після кожного зразка модель донавчається кількома епохами. Аугментація: з кожного знімка додатково робиться 6 варіантів (дзеркало, яскравість, масштаб, поворот, колір).</p>
     </div>
     <div class="sb-sec">
       <h3>Датасет (<span id="dsCount">0</span> зразків)</h3>
@@ -501,18 +486,16 @@ html.mob.land .sidebar{width:290px;overflow-y:auto;order:0}
   </div>
 </div>
 
-<!-- WebXR dom-overlay -->
+<!-- WebXR overlay -->
 <div id="xrOverlay">
   <canvas id="xrCanvas"></canvas>
-  <button class="xr-exit" id="xrExit">Вийти з AR</button>
-  <button class="xr-exit xr-clear" id="xrClear">Очистити мітки</button>
+  <button class="xr-btn" id="xrExit" aria-label="Вийти з AR" title="Вийти з AR"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button class="xr-btn" id="xrClear" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span id="xrClearText">Мітки</span></button>
   <div id="xrInfo">AR</div>
 </div>
 
 <script>
-// ══════════════════════════════════════════════════════
-// CONSTANTS & STATE
-// ══════════════════════════════════════════════════════
+// ── CONSTANTS & STATE ──
 const COCO = ['person','bicycle','car','motorcycle','airplane','bus','train','truck','boat',
   'traffic light','fire hydrant','stop sign','parking meter','bench','bird','cat','dog',
   'horse','sheep','cow','elephant','bear','zebra','giraffe','backpack','umbrella','handbag',
@@ -549,24 +532,19 @@ const state = {
   inputSize: 640,
   fps: 0, frameCount: 0, lastFpsT: performance.now(), loopN: 0,
   lastDets: [], lastFrame: null,
-  // toggles
   showCanny:false, showBlur:false, showCustom:false,
   showOverlay:true, showYoloBbox:true, showFill:false, showMasks:true, showContours:true,
   showTrackId:true, showTrail:true, showVelocity:false,
   cropMode:true, onlineTrain:true, augment:true, searchCustom:false,
-  facing:'environment',   // основна камера телефона; 'user' — фронтальна
-  protos:null, protoLabels:[],   // нормалізовані ознаки зразків → схожість (відкрита множина)
-  history:{loss:[],acc:[],val_loss:[],val_acc:[]},   // для графіка метрик
-  // tracker
+  facing:'environment',
+  protos:null, protoLabels:[],
+  history:{loss:[],acc:[],val_loss:[],val_acc:[]},
   tracks: new Map(), nextTrackId: 1, totalTracks: 0, lostTracks: 0,
-  trackLabels: new Map(),   // trackId → {probs,name,conf,idx,t} — кеш класифікації власною моделлю
-  // dataset: {img: dataURL(thumb), label, feat: tf.Tensor [1,D]}
+  trackLabels: new Map(),
   dataset: [],
 };
 
-// ══════════════════════════════════════════════════════
-// HELPERS
-// ══════════════════════════════════════════════════════
+// ── HELPERS ──
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = id => parseFloat($(id).value);
@@ -581,9 +559,7 @@ function ensureSize(c,w,h){ if(c.width!==w)c.width=w; if(c.height!==h)c.height=h
 function boxArea([x1,y1,x2,y2]){return Math.max(0,x2-x1)*Math.max(0,y2-y1);}
 function activeTab(){ return document.querySelector('.tab.active')?.dataset.tab || 'detect'; }
 
-// ══════════════════════════════════════════════════════
-// DOM REFS
-// ══════════════════════════════════════════════════════
+// ── DOM REFS ──
 const vid=$('vid');
 const detectC=$('detectCanvas'), segC=$('segCanvas'), trackC=$('trackCanvas'),
       trailC=$('trailCanvas'), trainC=$('trainCanvas'), xrC=$('xrCanvas');
@@ -598,16 +574,13 @@ const btnCapture=$('btnCapture'), btnTrain=$('btnTrain'), btnSaveModel=$('btnSav
 const datasetGrid=$('datasetGrid'), trainLog=$('trainLog'), classResult=$('classResult'),
       trainProgress=$('trainProgress'), classLabel=$('classLabel');
 
-// Повторно використовувані off-screen canvas-и (раніше створювались щокадру)
 const frameC = makeCanvas();   const fCtx  = frameC.getContext('2d',{willReadFrequently:true});
 const prepC  = makeCanvas();   const pCtx  = prepC.getContext('2d',{willReadFrequently:true});
-const cvOffC = makeCanvas();   // для cv.imshow → потім drawImage поверх кадру
+const cvOffC = makeCanvas();
 const gcSrcC = makeCanvas();   const gcCtx = gcSrcC.getContext('2d',{willReadFrequently:true});
 const gcMaskC= makeCanvas();   const gmCtx = gcMaskC.getContext('2d');
 
-// ══════════════════════════════════════════════════════
-// LOGGER
-// ══════════════════════════════════════════════════════
+// ── LOGGER ──
 function log(msg,t='ok'){
   const d=document.createElement('div');
   d.className=`log-${t}`;
@@ -623,9 +596,7 @@ function tlog(msg){
 }
 function setStatus(txt,t='loading'){ statusBadge.textContent=txt; statusBadge.className=`hbadge ${t}`; }
 
-// ══════════════════════════════════════════════════════
-// TABS — при перемиканні перемальовуємо останній кадр (фото / пауза)
-// ══════════════════════════════════════════════════════
+// ── TABS ──
 document.querySelectorAll('.tab').forEach(tab=>{
   tab.addEventListener('click',()=>{
     document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
@@ -635,14 +606,11 @@ document.querySelectorAll('.tab').forEach(tab=>{
     if(!state.isRunning && state.lastFrame) renderActive(state.lastFrame,state.lastDets);
   });
 });
-// Вкладки доступні з клавіатури (Enter / пробіл)
 document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('keydown',e=>{
   if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tab.click(); }
 }));
 
-// ══════════════════════════════════════════════════════
-// TOGGLES & SLIDERS
-// ══════════════════════════════════════════════════════
+// ── TOGGLES & SLIDERS ──
 function mkToggle(id,key,onChange){
   const el=$(id);
   el.classList.toggle('on',!!state[key]);
@@ -676,21 +644,15 @@ slider('trackIouS','trackIouV'); slider('trailAgeS','trailAgeV',1,0); slider('ma
 slider('canny1S','canny1V',1,0); slider('canny2S','canny2V',1,0); slider('blurS','blurV',1,0);
 slider('segMaxS','segMaxV',1,0); slider('segIterS','segIterV',1,0);
 slider('epochsS','epochsV',1,0); slider('unkS','unkV'); slider('simS','simV');
-// Поріг «невідомо»: якщо впевненість власної моделі нижча — не вгадуємо клас
 const unknownThr = () => num('unkS')/100;
 ['unkS','simS'].forEach(id=>$(id).addEventListener('input',()=>{ if(!state.isRunning && state.lastFrame) renderActive(state.lastFrame,state.lastDets); }));
-// LR: повзунок 0..6 — прямий індекс у LR_MAP (раніше значення за замовчуванням не збігалося з підписом)
 $('lrS').addEventListener('input',function(){ $('lrV').textContent=LR_MAP[+this.value]; });
 const currentLR = () => LR_MAP[+$('lrS').value];
 
-// ══════════════════════════════════════════════════════
-// OPENCV READY
-// ══════════════════════════════════════════════════════
-// OpenCV.js ініціалізує WASM асинхронно: onload скрипта ще не означає, що cv.Mat існує.
+// ── OPENCV READY ──
 function onCvLoaded(){
   let fired=false;
   const done=()=>{ if(fired)return; fired=true; state.cvReady=true; state.cvOk=true; log('OpenCV.js готовий ✓'); checkReady(); };
-  // Запасний варіант: якщо колбек ініціалізації не спрацює — перевіряємо cv.Mat самі
   const t0=Date.now();
   const poll=setInterval(()=>{
     if(fired){ clearInterval(poll); return; }
@@ -712,9 +674,7 @@ function onCvError(){
 }
 const cvAvailable = () => state.cvOk && typeof cv!=='undefined' && !!cv.Mat;
 
-// ══════════════════════════════════════════════════════
-// LOAD ONNX MODEL
-// ══════════════════════════════════════════════════════
+// ── LOAD ONNX MODEL ──
 async function loadONNX(){
   log('Завантаження YOLOv8 ONNX…','warn');
   ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
@@ -727,7 +687,6 @@ async function loadONNX(){
     return;
   }
 
-  // Завантажуємо модель самі (fetch → байти), щоб бачити точну причину помилки
   const errors=[];
   let bytes=null, okPath=null;
   for(const path of MODEL_PATHS){
@@ -752,8 +711,6 @@ async function loadONNX(){
   state.inputName=state.ortSession.inputNames[0];
   state.outputName=state.ortSession.outputNames[0];
 
-  // Визначення розміру входу: стандартний експорт YOLOv8 — 640, тому пробуємо його першим
-  // (yolov8n.onnx у цьому репозиторії експортовано з imgsz=320 → вихід [1,84,2100])
   const sizes=[640,320,416,512];
   for(let k=0;k<sizes.length;k++){
     const sz=sizes[k];
@@ -762,7 +719,6 @@ async function loadONNX(){
       await state.ortSession.run({[state.inputName]:dummy});
       state.inputSize=sz; break;
     }catch(e){
-      // ORT пише «Got: 640 Expected: 320» — беремо очікуваний розмір одразу
       const m=/Expected:\s*(\d+)/.exec(e.message||'');
       if(m && !sizes.slice(k+1,k+2).includes(+m[1])) sizes.splice(k+1,0,+m[1]);
     }
@@ -785,9 +741,7 @@ async function fetchModelBytes(path){
   return buf;
 }
 
-// ══════════════════════════════════════════════════════
-// LOAD TF.JS MOBILENET
-// ══════════════════════════════════════════════════════
+// ── LOAD TF.JS MOBILENET ──
 async function loadTF(){
   try{
     log('Завантаження MobileNet…','warn');
@@ -802,8 +756,6 @@ async function loadTF(){
   checkReady();
 }
 
-// Камера вмикається, щойно готова YOLO — не чекаємо OpenCV (~10 МБ) і MobileNet.
-// Ефекти OpenCV та навчання підхоплюються автоматично, коли їхні бібліотеки догрузяться.
 function checkReady(){
   if(state.ortSession && btnCam.disabled){
     btnCam.disabled=false; $('btnCamBig').disabled=false; $('camHintText').textContent='або завантажте фото / відео кнопкою з картинкою внизу';
@@ -818,16 +770,14 @@ function checkReady(){
   }
 }
 
-// ══════════════════════════════════════════════════════
-// PREPROCESSING (letterbox → CHW float32)
-// ══════════════════════════════════════════════════════
+// ── PREPROCESSING ──
 function preprocess(src){
   const S=state.inputSize, sw=src.width, sh=src.height;
   const scale=Math.min(S/sw,S/sh);
   const nw=Math.round(sw*scale), nh=Math.round(sh*scale);
   const px=Math.floor((S-nw)/2), py=Math.floor((S-nh)/2);
   ensureSize(prepC,S,S);
-  pCtx.fillStyle='#727272'; pCtx.fillRect(0,0,S,S);   // 114/255 — як у Ultralytics
+  pCtx.fillStyle='#727272'; pCtx.fillRect(0,0,S,S);
   pCtx.drawImage(src,px,py,nw,nh);
   const d=pCtx.getImageData(0,0,S,S).data;
   const f=new Float32Array(3*S*S), SS=S*S;
@@ -837,9 +787,7 @@ function preprocess(src){
   return{tensor:f,scale,px,py,sw,sh};
 }
 
-// ══════════════════════════════════════════════════════
-// NMS
-// ══════════════════════════════════════════════════════
+// ── NMS ──
 function iou(a,b){
   const ix1=Math.max(a[0],b[0]),iy1=Math.max(a[1],b[1]);
   const ix2=Math.min(a[2],b[2]),iy2=Math.min(a[3],b[3]);
@@ -847,7 +795,6 @@ function iou(a,b){
   const ua=boxArea(a)+boxArea(b)-inter;
   return ua>0?inter/ua:0;
 }
-// Class-aware NMS: рамки різних класів не пригнічують одна одну
 function nms(boxes,thresh){
   boxes.sort((a,b)=>b.conf-a.conf);
   const keep=[],sup=new Array(boxes.length).fill(false);
@@ -859,13 +806,11 @@ function nms(boxes,thresh){
   return keep;
 }
 
-// ══════════════════════════════════════════════════════
-// POSTPROCESS — підтримує вихід [1,84,N] і транспонований [1,N,84]
-// ══════════════════════════════════════════════════════
+// ── POSTPROCESS ──
 function postprocess(out,meta,conf,iouT,maxD){
   const{scale,px,py,sw,sh}=meta;
   const data=out.data, [ ,d1,d2]=out.dims;
-  const transposed = d1>d2;                 // [1,8400,84]
+  const transposed = d1>d2;
   const na = transposed?d1:d2, nf = transposed?d2:d1, nc = nf-4;
   const at = transposed ? (f,i)=>data[i*nf+f] : (f,i)=>data[f*na+i];
   const boxes=[];
@@ -884,9 +829,7 @@ function postprocess(out,meta,conf,iouT,maxD){
   return nms(boxes,iouT).slice(0,maxD);
 }
 
-// ══════════════════════════════════════════════════════
-// RUN YOLO INFERENCE
-// ══════════════════════════════════════════════════════
+// ── RUN YOLO INFERENCE ──
 let yoloBusy=false;
 async function runYOLO(srcCanvas){
   if(!state.ortSession||yoloBusy)return null;
@@ -903,9 +846,7 @@ async function runYOLO(srcCanvas){
   } finally { yoloBusy=false; }
 }
 
-// ══════════════════════════════════════════════════════
-// FPS
-// ══════════════════════════════════════════════════════
+// ── FPS ──
 function resetFps(){ state.frameCount=0; state.lastFpsT=performance.now(); }
 function trackFps(){
   state.frameCount++;
@@ -920,28 +861,20 @@ function trackFps(){
   }
 }
 
-// ══════════════════════════════════════════════════════
-// DRAW DETECTIONS
-// ══════════════════════════════════════════════════════
+// ── DRAW DETECTIONS ──
 function drawLabel(ctx,txt,x,y,col,font='bold 12px system-ui',h=18){
   ctx.font=font;
   const tw=ctx.measureText(txt).width;
-  const ty=y-h<0?y:y-h;                      // не виходити за верхній край
+  const ty=y-h<0?y:y-h;
   ctx.fillStyle=col; ctx.globalAlpha=.85;
   ctx.fillRect(x,ty,tw+8,h);
   ctx.globalAlpha=1; ctx.fillStyle='#000';
   ctx.fillText(txt,x+4,ty+h-5);
 }
 
-// ══════════════════════════════════════════════════════
-// ВІДКРИТА МНОЖИНА КЛАСІВ: схожість із зразками датасету
-// Softmax завжди обирає один зі «своїх» класів, навіть для зовсім чужого об'єкта
-// (склянка → «Іграшка 100%»). Тому ознаки MobileNet ще й порівнюються з ознаками
-// зразків (косинусна схожість, найближчий сусід свого класу). Об'єкт не схожий на
-// жоден зразок передбаченого класу → «невідомо».
-// ══════════════════════════════════════════════════════
+// ── ВІДКРИТА МНОЖИНА КЛАСІВ ──
 const simThr = () => num('simS')/100;
-const BG='\u0000bg';   // мітка прихованого класу «фон» у прототипах
+const BG='\u0000bg';
 const classColor = idx => COLORS[(idx*7+3)%COLORS.length];
 
 function rebuildProtos(){
@@ -957,8 +890,6 @@ function rebuildProtos(){
   state.protoLabels=labs;
 }
 
-// feats [B,D] → [{probs,idx,name,conf,sim,simBg,bg}] (feats не звільняє)
-// Якщо модель має вихід «фон» (останній), а він переміг — об'єкт не наш.
 async function predictFeats(feats){
   const names=state.classNames, labs=state.protoLabels;
   const pred=state.classifier.predict(feats);
@@ -982,13 +913,9 @@ async function predictFeats(feats){
     });
   } finally { pred.dispose(); S?.dispose(); }
 }
-// «Не моє», якщо: переміг фон; мала впевненість; мала схожість зі зразками класу
-// або фон схожіший за зразки класу.
 const isUnknown = r => !r || r.bg || r.conf<unknownThr()
   || (r.sim!=null && (r.sim<simThr() || (r.simBg!=null && r.simBg>=r.sim)));
 
-// YOLO і власна модель працюють разом: назва COCO лишається завжди,
-// а мітка власної моделі додається, лише коли вона впевнена (інакше — як було без неї).
 function labelFor(det,custom){
   const coco=COCO[det.classId]||`cls${det.classId}`;
   if(custom && !isUnknown(custom))
@@ -1006,10 +933,9 @@ async function drawDets(canvas,ctx,srcCanvas,dets){
   let customLabels=null;
   if(state.showCustom && state.classifierReady && state.mobilenet && dets.length){
     if(state.isRunning){
-      // Живе відео: беремо готові мітки з кешу (класифікація йде у фоні — scheduleClassify)
       customLabels=dets.map(d=>d.trackId!=null?state.trackLabels.get(d.trackId)||null:null);
     } else {
-      customLabels = await classifyBoxes(srcCanvas,dets);   // фото — один раз, можна почекати
+      customLabels = await classifyBoxes(srcCanvas,dets);
     }
   }
 
@@ -1022,7 +948,6 @@ async function drawDets(canvas,ctx,srcCanvas,dets){
     drawLabel(ctx,`${name} ${(conf*100).toFixed(0)}%`,x1,y1,col);
   });
 
-  // Власний детектор (ковзне вікно): пунктирні рамки
   const winDets=state.searchCustom&&state.classifierReady?customWindowDets(dets,customLabels):[];
   winDets.forEach(w=>{
     const[x1,y1,x2,y2]=w.xyxy, col=classColor(w.r.idx);
@@ -1045,8 +970,6 @@ function cropCanvas(src,xyxy,pad=0){
   return c;
 }
 
-// Ознаки MobileNet. ВАЖЛИВО: mobilenet.infer() сам нормалізує пікселі 0..255 → [-1,1],
-// тож подаємо сирі пікселі (раніше нормалізація застосовувалась двічі й ознаки псувались).
 function embedCanvases(canvases){
   return tf.tidy(()=>{
     const batch=tf.stack(canvases.map(c=>tf.image.resizeBilinear(tf.browser.fromPixels(c),[224,224])));
@@ -1054,7 +977,6 @@ function embedCanvases(canvases){
   });
 }
 
-// Класифікація всіх YOLO-рамок навченою головою (для фото)
 async function classifyBoxes(srcCanvas,dets){
   const out=new Array(dets.length).fill(null);
   if(!state.classifierReady) return out;
@@ -1067,9 +989,6 @@ async function classifyBoxes(srcCanvas,dets){
   return out;
 }
 
-// Фонова класифікація YOLO-треків для живого відео: не частіше ніж раз на CLS_INTERVAL мс,
-// не більше CLS_BATCH об'єктів за раз (спершу ті, чия мітка найстаріша).
-// Кадр не чекає на результат, а ймовірності згладжуються між запусками — мітки не «стрибають».
 const CLS_INTERVAL=250, CLS_BATCH=4;
 const clsPool=Array.from({length:CLS_BATCH},()=>makeCanvas(224,224));
 let clsBusy=false, clsLastT=0;
@@ -1083,7 +1002,6 @@ function scheduleClassify(src){
   active.sort((a,b)=>(state.trackLabels.get(a[0])?.t||0)-(state.trackLabels.get(b[0])?.t||0));
   const pick=active.slice(0,CLS_BATCH);
 
-  // Кроп одразу в 224×224 (дешево на canvas, менше роботи для TF)
   pick.forEach(([,tr],i)=>{
     let[x1,y1,x2,y2]=tr.xyxy; const pw=(x2-x1)*.05, ph=(y2-y1)*.05;
     x1=Math.max(0,x1-pw); y1=Math.max(0,y1-ph); x2=Math.min(src.width,x2+pw); y2=Math.min(src.height,y2+ph);
@@ -1098,7 +1016,7 @@ function scheduleClassify(src){
   }catch(e){ clsBusy=false; console.warn(e); return; }
 
   predictFeats(feats).then(res=>{
-    if(names!==state.classNames) return;            // модель перебудували, поки рахували
+    if(names!==state.classNames) return;
     pick.forEach(([id],i)=>{
       const r=res[i], p=Array.from(r.probs), n=p.length;
       const prev=state.trackLabels.get(id);
@@ -1112,13 +1030,7 @@ function scheduleClassify(src){
   }).catch(e=>console.warn(e)).finally(()=>{ feats.dispose(); clsBusy=false; });
 }
 
-// ══════════════════════════════════════════════════════
-// ВЛАСНИЙ ДЕТЕКТОР: ковзне вікно + CNN
-// YOLO знає лише 80 класів COCO (іграшок, фігурок тощо там немає), тож власні класи
-// шукаються самостійно: кадр покривається квадратними вікнами двох масштабів, кожне
-// вікно → MobileNet → голова + схожість із зразками. Позитивні вікна → NMS → рамки.
-// За раз обробляється WIN_BATCH вікон у фоні; повне покриття кадру — за кілька кроків.
-// ══════════════════════════════════════════════════════
+// ── ВЛАСНИЙ ДЕТЕКТОР ──
 const WIN_SCALES=[0.3,0.45], WIN_BATCH=16, WIN_INTERVAL=120, WIN_TTL=1500, WIN_MAX=8;
 const winPool=Array.from({length:WIN_BATCH},()=>makeCanvas(224,224));
 const win={list:[],key:'',cursor:0,busy:false,lastT:0,hits:new Map()};
@@ -1130,7 +1042,7 @@ function buildWindows(W,H){
     const xs=[], ys=[];
     for(let x=0;x+sz<=W;x+=st) xs.push(x);
     for(let y=0;y+sz<=H;y+=st) ys.push(y);
-    if(xs[xs.length-1]+sz<W) xs.push(W-sz);          // останнє вікно — впритул до краю
+    if(xs[xs.length-1]+sz<W) xs.push(W-sz);
     if(ys[ys.length-1]+sz<H) ys.push(H-sz);
     for(const y of ys) for(const x of xs) out.push([x,y,x+sz,y+sz]);
   }
@@ -1162,7 +1074,6 @@ function scheduleWindowSearch(src){
   win.busy=true; win.lastT=now;
   runWindowBatch(src,idxs).catch(e=>console.warn('window search',e)).finally(()=>{ win.busy=false; });
 }
-// Для фото: усі вікна одразу
 async function fullWindowSearch(src){
   if(!state.searchCustom||!state.classifierReady||!state.mobilenet) return;
   while(win.busy) await new Promise(r=>setTimeout(r,30));
@@ -1175,7 +1086,6 @@ async function fullWindowSearch(src){
     }
   } finally { win.busy=false; }
 }
-// Позитивні вікна → рамки: NMS за схожістю; не дублюємо YOLO-рамку, яка вже має ту саму мітку
 function customWindowDets(dets,customLabels){
   const now=performance.now();
   const cand=[...win.hits.values()]
@@ -1192,7 +1102,6 @@ function customWindowDets(dets,customLabels){
   return keep;
 }
 
-// Рамка «прицілу» для навчання: об'єкт YOLO під центром кадру (найменший), інакше центр кадру
 function centerBox(src){
   const s=Math.round(Math.min(src.width,src.height)*0.4);
   const x=Math.round((src.width-s)/2), y=Math.round((src.height-s)/2);
@@ -1208,8 +1117,6 @@ function aimDet(dets,src){
   return best;
 }
 
-// Canny поверх кадру. Раніше cv.imshow() писав прямо в основний canvas і
-// прозорі пікселі «стирали» відео — тепер малюємо в off-screen і накладаємо drawImage.
 function applyCannyOverlay(srcCanvas,ctx){
   let S,gray,blur,edges,rgba;
   try{
@@ -1266,15 +1173,12 @@ function updateDetSidebar(dets,customLabels,winDets=[]){
   });
 }
 
-// ══════════════════════════════════════════════════════
-// SEGMENTATION: GrabCut-маски об'єктів (ініціалізація рамкою YOLO) + контури Canny
-// ══════════════════════════════════════════════════════
-const GC_MAX_SIDE=160;   // GrabCut на зменшеній копії — щоб тримати реальний час
+// ── SEGMENTATION ──
+const GC_MAX_SIDE=160;
 
 function grabCutObject(src,det,ctx,iters){
   const[x1,y1,x2,y2]=det.xyxy;
   const bw=x2-x1, bh=y2-y1;
-  // Розширюємо ROI, щоб навколо рамки був «фон» для моделі GMM
   const rx1=Math.max(0,Math.floor(x1-bw*.15)), ry1=Math.max(0,Math.floor(y1-bh*.15));
   const rx2=Math.min(src.width,Math.ceil(x2+bw*.15)), ry2=Math.min(src.height,Math.ceil(y2+bh*.15));
   const rw=rx2-rx1, rh=ry2-ry1;
@@ -1289,7 +1193,6 @@ function grabCutObject(src,det,ctx,iters){
     rgba=cv.imread(gcSrcC); rgb=new cv.Mat();
     cv.cvtColor(rgba,rgb,cv.COLOR_RGBA2RGB);
     mask=new cv.Mat(); bgd=new cv.Mat(); fgd=new cv.Mat();
-    // Прямокутник об'єкта всередині ROI, з відступом ≥1 px від країв
     const ix=Math.max(1,Math.round((x1-rx1)*k)), iy=Math.max(1,Math.round((y1-ry1)*k));
     const iw=Math.max(2,Math.min(sw-ix-1,Math.round(bw*k))), ih=Math.max(2,Math.min(sh-iy-1,Math.round(bh*k)));
     cv.grabCut(rgb,mask,new cv.Rect(ix,iy,iw,ih),bgd,fgd,iters,cv.GC_INIT_WITH_RECT);
@@ -1364,9 +1267,7 @@ function renderSegmentation(src,dets){
   $('segObjs').textContent=nMasks;
 }
 
-// ══════════════════════════════════════════════════════
-// TRACKER (SORT-подібний, без Калмана: постійна швидкість + IoU + жадібне зіставлення)
-// ══════════════════════════════════════════════════════
+// ── TRACKER ──
 function predictBox(tr){
   const k=tr.lost+1, dx=tr.vx*k, dy=tr.vy*k, b=tr.xyxy;
   return [b[0]+dx,b[1]+dy,b[2]+dx,b[3]+dy];
@@ -1489,9 +1390,7 @@ function updateTrackSidebar(){
   });
 }
 
-// ══════════════════════════════════════════════════════
-// TRAIN TAB VIEW
-// ══════════════════════════════════════════════════════
+// ── TRAIN TAB VIEW ──
 function mainDet(dets){
   if(!dets.length) return null;
   return dets.reduce((a,b)=>(b.conf*Math.sqrt(boxArea(b.xyxy))>a.conf*Math.sqrt(boxArea(a.xyxy))?b:a));
@@ -1511,7 +1410,6 @@ function renderTrain(src,dets){
     tnCtx.strokeRect(x1,y1,x2-x1,y2-y1);
   });
   tnCtx.setLineDash([]);
-  // Приціл: хрестик у центрі; без об'єкта YOLO під ним зберігається центральний квадрат
   const cx=src.width/2, cy=src.height/2, k=lw*4;
   tnCtx.strokeStyle='#facc15'; tnCtx.lineWidth=lw*0.7;
   tnCtx.beginPath(); tnCtx.moveTo(cx-k,cy); tnCtx.lineTo(cx+k,cy); tnCtx.moveTo(cx,cy-k); tnCtx.lineTo(cx,cy+k); tnCtx.stroke();
@@ -1525,10 +1423,7 @@ function renderTrain(src,dets){
   if(state.classifierReady && state.isRunning && state.loopN%10===0) liveClassify(src,aim||{xyxy:[0,0,src.width,src.height]});
 }
 
-// ══════════════════════════════════════════════════════
-// MAIN LOOP
-// ══════════════════════════════════════════════════════
-// Пропорції кадру → CSS-змінна --ar (на телефоні блок відео підлаштовується під камеру)
+// ── MAIN LOOP ──
 let lastAR='';
 function setFrameAspect(w,h){
   const ar=`${w} / ${h}`;
@@ -1562,9 +1457,9 @@ async function mainLoop(){
     if(!state.isRunning) return;
     if(dets){
       state.lastDets=dets; state.lastFrame=src;
-      updateTracker(dets);                 // трекер оновлюється завжди, а не лише на вкладці «Трекінг»
-      scheduleClassify(src);               // власна модель — у фоні, кадр на неї не чекає
-      scheduleWindowSearch(src);           // власний детектор (ковзне вікно) — теж у фоні
+      updateTracker(dets);
+      scheduleClassify(src);
+      scheduleWindowSearch(src);
       await renderActive(src,dets);
       state.loopN++;
       trackFps();
@@ -1575,9 +1470,7 @@ async function mainLoop(){
 
 function hideHint(id){ const h=$(id); if(h)h.style.display='none'; }
 
-// ══════════════════════════════════════════════════════
-// SOURCES: CAMERA / VIDEO FILE / IMAGE
-// ══════════════════════════════════════════════════════
+// ── SOURCES ──
 function stopSources(){
   state.isRunning=false;
   if(state.animId) cancelAnimationFrame(state.animId);
@@ -1607,7 +1500,6 @@ async function startCamera(){
       video:{width:{ideal:1280},height:{ideal:720},facingMode:{ideal:state.facing}},audio:false
     });
   }catch(e){
-    // Деякі камери (віртуальні, телефон як вебкамера) не приймають обмежень — пробуємо без них
     if(e.name==='NotAllowedError'||e.name==='SecurityError') throw e;
     log(`Камера з параметрами не стартувала (${e.name}) — пробую без обмежень`,'warn');
     state.stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
@@ -1617,7 +1509,6 @@ async function startCamera(){
   if(vid.readyState<2) await new Promise(res=>vid.addEventListener('loadeddata',res,{once:true}));
   log(`Камера: ${vid.videoWidth}×${vid.videoHeight}${state.facing==='user'?' (фронтальна)':''} ✓`);
   startLoop('LIVE');
-  // Кнопка перемикання — лише якщо камер більше однієї (телефон, ноутбук з кількома)
   navigator.mediaDevices.enumerateDevices?.().then(ds=>{
     $('btnFlip').hidden=ds.filter(d=>d.kind==='videoinput').length<2;
   }).catch(()=>{});
@@ -1631,7 +1522,6 @@ $('btnCaptureDock').addEventListener('click',()=>btnCapture.click());
 const syncCaptureLabel=()=>{ $('captureDockLabel').textContent=`Зберегти «${classLabel.value.trim()||'object'}»`; };
 classLabel.addEventListener('input',syncCaptureLabel);
 
-// Одна кнопка: увімкнути камеру / зупинити (камеру або відео)
 function updateCamButton(){
   const rec=state.isRunning;
   btnCam.classList.toggle('recording',rec);
@@ -1698,15 +1588,7 @@ fileIn.addEventListener('change',async()=>{
   }
 });
 
-// ══════════════════════════════════════════════════════
-// WEBXR AR
-//  • сесія immersive-ar з WebGL-шаром (без baseLayer кадри XR не рендеряться);
-//  • 'camera-access' → XRWebGLBinding.getCameraImage → YOLO на кадрах AR-камери;
-//  • 'hit-test' → точка реальної поверхні під прицілом (відстань, позиція в просторі);
-//  • 'anchors' → 3D-мітки: тап по екрану закріплює підпис об'єкта в точці простору,
-//    мітка лишається на місці, коли ви рухаєте телефон (проєкція через матриці view/projection);
-//  • 'dom-overlay' → 2D-рамки та мітки поверх камери.
-// ══════════════════════════════════════════════════════
+// ── WEBXR AR ──
 const xr={session:null,gl:null,refSpace:null,viewerSpace:null,hitSource:null,binding:null,
           prog:null,buf:null,fb:null,fbTex:null,fbW:0,fbH:0,pixels:null,
           frameC:makeCanvas(),busy:false,n:0,camW:0,camH:0,distance:null,wasRunning:false,hasCam:false,
@@ -1733,9 +1615,7 @@ function xrInitGL(gl){
   xr.fbTex=gl.createTexture();
 }
 
-// Копіює непрозору текстуру камери у звичайний canvas (через рендер у FBO + readPixels)
 function xrReadCamera(gl,camTex,w,h){
-  // Зменшуємо для швидкого readPixels: YOLO все одно працює на 320–640
   const k=Math.min(1,640/Math.max(w,h));
   const W=Math.round(w*k), H=Math.round(h*k);
   if(xr.fbW!==W||xr.fbH!==H){
@@ -1764,7 +1644,6 @@ function xrReadCamera(gl,camTex,w,h){
   return xr.frameC;
 }
 
-// Назва об'єкта для AR: власна модель (якщо впевнена), інакше COCO
 function trackDisplayName(id,tr){
   const cl=state.showCustom&&state.classifierReady?state.trackLabels.get(id):null;
   if(cl && !isUnknown(cl)) return cl.name;
@@ -1779,7 +1658,6 @@ async function startAR(){
   if(!supported){ alert('immersive-ar не підтримується на цьому пристрої.\nПотрібен телефон з ARCore (Chrome Android).'); return; }
   if(!state.ortSession){ alert('Модель YOLO ще не завантажена'); return; }
 
-  // Камера getUserMedia та AR-сесія конфліктують — зупиняємо звичайний потік
   xr.wasRunning=!!state.stream;
   stopSources();
 
@@ -1818,7 +1696,6 @@ async function startAR(){
     xrOverlay.classList.add('on');
     $('detectMode').textContent='AR';
     session.addEventListener('end',onAREnd);
-    // Тап по екрану → закріпити мітку (обробляється в наступному кадрі, де доступний hit-test)
     session.addEventListener('select',()=>{ xr.pendingPin=true; });
     session.requestAnimationFrame(onXRFrame);
     log(`WebXR AR запущено ✓ (camera-access: ${xr.hasCam?'так':'ні'}, hit-test: ${xr.hitSource?'так':'ні'}, anchors: ${xr.hasAnchors?'так':'ні'})`);
@@ -1829,30 +1706,39 @@ async function startAR(){
   }
 }
 
-// Створює 3D-мітку в точці поверхні під прицілом
+function xrAddPin(pos,anchorPromise,estimated){
+  const c=xr.center;
+  const pin={label:c?c.name:'точка', col:c?c.col:'#ffffff', pos, anchor:null, estimated, t:performance.now()};
+  anchorPromise?.then(a=>{ pin.anchor=a; }).catch(()=>{});
+  xr.pins.push(pin);
+  while(xr.pins.length>XR_MAX_PINS){ const old=xr.pins.shift(); try{ old.anchor?.delete(); }catch(e){} }
+  updateClearBtn();
+  xrToast(`${pin.label} — закріплено${estimated?' (≈ відстань)':''}`);
+}
 function xrPlacePin(hit){
   const pose=hit.getPose(xr.refSpace);
   if(!pose) return;
-  const c=xr.center, q=pose.transform.position;   // DOMPointReadOnly — копіюємо поля явно
-  const pin={
-    label: c?c.name:'точка',
-    col: c?c.col:'#ffffff',
-    pos: {x:q.x,y:q.y,z:q.z},
-    anchor: null,
-    t: performance.now(),
-  };
-  // XRAnchor: ARCore стежить за точкою й уточнює її, коли карта простору оновлюється
-  if(xr.hasAnchors && hit.createAnchor){
-    hit.createAnchor().then(a=>{ pin.anchor=a; }).catch(()=>{});
-  }
-  xr.pins.push(pin);
-  while(xr.pins.length>XR_MAX_PINS){ const old=xr.pins.shift(); try{ old.anchor?.delete(); }catch(e){} }
-  xrToast(`📌 ${pin.label} — закріплено (${xr.pins.length})`);
+  const q=pose.transform.position;
+  xr.lastHitDist=xr.distance;
+  xrAddPin({x:q.x,y:q.y,z:q.z}, xr.hasAnchors&&hit.createAnchor?hit.createAnchor():null, false);
 }
-
+function xrPlacePinAhead(frame,pose){
+  const d=xr.lastHitDist||1.0, m=pose.transform.matrix;
+  const pos={x:m[12]-m[8]*d, y:m[13]-m[9]*d, z:m[14]-m[10]*d};
+  let ap=null;
+  if(xr.hasAnchors && frame.createAnchor){
+    try{ ap=frame.createAnchor(new XRRigidTransform(pos),xr.refSpace); }catch(e){}
+  }
+  xrAddPin(pos,ap,true);
+}
+function updateClearBtn(){
+  $('xrClear').hidden=!xr.pins.length;
+  $('xrClearText').textContent=`Мітки: ${xr.pins.length}`;
+}
 function xrClearPins(){
   xr.pins.forEach(p=>{ try{ p.anchor?.delete(); }catch(e){} });
   xr.pins=[];
+  updateClearBtn();
   xrToast('Мітки очищено');
 }
 
@@ -1869,7 +1755,6 @@ function onXRFrame(t,frame){
     const vp=pose.transform.position; xr.viewerPos={x:vp.x,y:vp.y,z:vp.z};
   }
 
-  // Поверхня в центрі екрана → відстань від камери, м; за потреби — нова мітка
   let hit=null;
   if(xr.hitSource && pose){
     const hits=frame.getHitTestResults(xr.hitSource);
@@ -1882,10 +1767,9 @@ function onXRFrame(t,frame){
   if(xr.pendingPin){
     xr.pendingPin=false;
     if(hit) xrPlacePin(hit);
-    else xrToast(xr.hitSource?'Поверхню не знайдено — поводіть телефоном':'hit-test недоступний');
+    else if(pose) xrPlacePinAhead(frame,pose);
   }
 
-  // Оновлюємо позиції якорів (ARCore може їх уточнювати)
   for(const p of xr.pins){
     if(p.anchor && (!frame.trackedAnchors || frame.trackedAnchors.has(p.anchor))){
       const ap=frame.getPose(p.anchor.anchorSpace,xr.refSpace);
@@ -1893,7 +1777,6 @@ function onXRFrame(t,frame){
     }
   }
 
-  // Кожен 3-й кадр (і лише якщо YOLO вільна) беремо зображення камери
   if(pose && xr.binding && !xr.busy && (xr.n++%3===0)){
     const view=pose.views[0];
     if(view.camera){
@@ -1909,7 +1792,6 @@ function onXRFrame(t,frame){
     }
   }
 
-  // Шар WebGL лишаємо прозорим — камеру показує сам AR-композитор
   gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
   gl.viewport(0,0,layer.framebufferWidth,layer.framebufferHeight);
   gl.clearColor(0,0,0,0);
@@ -1918,7 +1800,6 @@ function onXRFrame(t,frame){
   drawXROverlay();
 }
 
-// Світова точка → піксель екрана: clip = P · V · p (матриці column-major)
 function xrProject(p,W,H){
   const m=xr.viewMat, P=xr.projMat; if(!m||!P) return null;
   const vx=m[0]*p.x+m[4]*p.y+m[8]*p.z+m[12];
@@ -1927,30 +1808,32 @@ function xrProject(p,W,H){
   const cx=P[0]*vx+P[4]*vy+P[8]*vz+P[12];
   const cy=P[1]*vx+P[5]*vy+P[9]*vz+P[13];
   const cw=P[3]*vx+P[7]*vy+P[11]*vz+P[15];
-  if(cw<=0.01) return null;                   // точка позаду камери
+  if(cw<=0.01) return null;
   return {x:(cx/cw*0.5+0.5)*W, y:(1-(cy/cw*0.5+0.5))*H, depth:-vz};
+}
+
+function xrPill(c,txt,x,y,col,W){
+  c.font='600 13px Inter,system-ui,sans-serif';
+  const tw=c.measureText(txt).width, w=tw+16, h=24;
+  x=Math.max(4,Math.min(x,W-w-4));
+  c.fillStyle=col; c.beginPath(); c.roundRect(x,y,w,h,12); c.fill();
+  c.fillStyle='#0d0f12'; c.fillText(txt,x+8,y+16.5);
 }
 
 function drawXRPins(c,W,H){
   const vp=xr.viewerPos;
-  // Дальні мітки малюємо першими, ближчі — зверху
   const items=xr.pins.map(p=>({p,s:xrProject(p.pos,W,H)})).filter(o=>o.s).sort((a,b)=>b.s.depth-a.s.depth);
   for(const {p,s} of items){
     const dist=vp?Math.hypot(p.pos.x-vp.x,p.pos.y-vp.y,p.pos.z-vp.z):s.depth;
-    const r=Math.max(4,Math.min(12,12/Math.max(dist,0.3)));
-    const stem=Math.max(24,Math.min(70,60/Math.max(dist,0.4)));
-    // ніжка + точка на поверхні
+    const r=Math.max(4,Math.min(9,9/Math.max(dist,0.3)));
+    const stem=Math.max(20,Math.min(56,48/Math.max(dist,0.4)));
     c.strokeStyle=p.col; c.lineWidth=2;
     c.beginPath(); c.moveTo(s.x,s.y); c.lineTo(s.x,s.y-stem); c.stroke();
     c.fillStyle=p.col; c.beginPath(); c.arc(s.x,s.y,r,0,Math.PI*2); c.fill();
     c.strokeStyle='#fff'; c.lineWidth=1.5; c.stroke();
-    // табличка
-    const txt=`📌 ${p.label} · ${dist.toFixed(2)} м`;
-    c.font='bold 14px system-ui';
-    const tw=c.measureText(txt).width, bx=s.x-tw/2-6, by=s.y-stem-22;
-    c.fillStyle='rgba(0,0,0,.75)'; c.fillRect(bx,by,tw+12,22);
-    c.strokeStyle=p.col; c.strokeRect(bx,by,tw+12,22);
-    c.fillStyle='#fff'; c.fillText(txt,bx+6,by+16);
+    const txt=`${p.label} · ${p.estimated?'≈':''}${dist.toFixed(2)} м`;
+    c.font='600 13px Inter,system-ui,sans-serif';
+    xrPill(c,txt,s.x-(c.measureText(txt).width+16)/2,s.y-stem-24,p.col,W);
   }
   return items.length;
 }
@@ -1962,16 +1845,17 @@ function drawXROverlay(){
   c.setTransform(dpr,0,0,dpr,0,0);
   c.clearRect(0,0,W,H);
 
-  // Приціл у центрі (точка hit-test)
   const cx=W/2, cy=H/2;
   c.strokeStyle='rgba(255,255,255,.9)'; c.lineWidth=2;
-  c.beginPath(); c.arc(cx,cy,10,0,Math.PI*2); c.moveTo(cx-18,cy); c.lineTo(cx+18,cy); c.moveTo(cx,cy-18); c.lineTo(cx,cy+18); c.stroke();
+  c.beginPath(); c.arc(cx,cy,9,0,Math.PI*2); c.stroke();
+  c.fillStyle='#fff'; c.beginPath(); c.arc(cx,cy,2,0,Math.PI*2); c.fill();
 
   let centerObj=null;
   xr.center=null;
   if(xr.camW){
     const sx=W/xr.camW, sy=H/xr.camH;
     let bestArea=Infinity;
+    const boxes=[];
     state.tracks.forEach((tr,id)=>{
       if(tr.lost>2) return;
       const[x1,y1,x2,y2]=tr.xyxy;
@@ -1979,24 +1863,28 @@ function drawXROverlay(){
       const col=COLORS[(id*7)%COLORS.length];
       const name=trackDisplayName(id,tr);
       const hit=cx>=X1&&cx<=X2&&cy>=Y1&&cy<=Y2;
-      c.strokeStyle=col; c.lineWidth=hit?4:3;
-      c.strokeRect(X1,Y1,X2-X1,Y2-Y1);
-      let txt=`#${id} ${name} ${(tr.conf*100).toFixed(0)}%`;
       if(hit){
-        if(xr.distance!=null) txt+=` · ${xr.distance.toFixed(2)} м`;
         const a=(X2-X1)*(Y2-Y1);
-        if(a<bestArea){ bestArea=a; xr.center={id,name,col}; centerObj=txt; }   // найменша рамка під прицілом
+        if(a<bestArea){ bestArea=a; xr.center={id,name,col}; }
       }
-      drawLabel(c,txt,X1,Y1,col,'bold 15px system-ui',22);
+      boxes.push({id,X1,Y1,X2,Y2,col,name,conf:tr.conf});
     });
+    for(const b of boxes){
+      const isC=xr.center&&xr.center.id===b.id;
+      c.strokeStyle=b.col; c.lineWidth=isC?3:2; c.globalAlpha=isC?1:.85;
+      c.beginPath(); c.roundRect(b.X1,b.Y1,b.X2-b.X1,b.Y2-b.Y1,10); c.stroke(); c.globalAlpha=1;
+      let txt=`${b.name} ${(b.conf*100).toFixed(0)}%`;
+      if(isC && xr.distance!=null){ txt+=` · ${xr.distance.toFixed(2)} м`; centerObj=txt; }
+      else if(isC) centerObj=txt;
+      xrPill(c,txt,b.X1+6,Math.max(4,b.Y1+6),b.col,W);
+    }
   }
 
   drawXRPins(c,W,H);
 
   const toast=performance.now()-xr.toastT<1800?xr.toast:'';
-  if(!xr.hasCam) xrInfo.textContent=toast||('Raw camera access недоступний — детекція в AR неможлива. '+(xr.distance!=null?`Поверхня: ${xr.distance.toFixed(2)} м · тап — мітка`:''));
-  else xrInfo.textContent=toast || (centerObj?`${centerObj} · тап — закріпити`:
-    (xr.distance!=null?`Поверхня: ${xr.distance.toFixed(2)} м · тап — мітка`:'Наведіть приціл на об\'єкт'));
+  if(!xr.hasCam) xrInfo.textContent=toast||(xr.distance!=null?`Поверхня: ${xr.distance.toFixed(2)} м · тап — мітка`:'Детекція в AR недоступна на цьому пристрої');
+  else xrInfo.textContent=toast || (centerObj?'Тап — закріпити мітку':'Наведіть приціл на об\'єкт');
 }
 
 function onAREnd(){
@@ -2005,7 +1893,8 @@ function onAREnd(){
   xr.pins.forEach(p=>{ try{ p.anchor?.delete(); }catch(e){} });
   const gl=xr.gl;
   if(gl){ gl.deleteFramebuffer(xr.fb); gl.deleteTexture(xr.fbTex); gl.deleteBuffer(xr.buf); gl.deleteProgram(xr.prog); }
-  Object.assign(xr,{session:null,gl:null,binding:null,hitSource:null,fbW:0,fbH:0,camW:0,pins:[],center:null,viewMat:null,projMat:null});
+  Object.assign(xr,{session:null,gl:null,binding:null,hitSource:null,fbW:0,fbH:0,camW:0,pins:[],center:null,viewMat:null,projMat:null,lastHitDist:null});
+  updateClearBtn();
   $('detectMode').textContent='ГОТОВО';
   log('WebXR AR зупинено');
   if(xr.wasRunning) startCamera().catch(e=>log(`Камера: ${e.message}`,'err'));
@@ -2014,18 +1903,15 @@ function onAREnd(){
 btnAR.addEventListener('click',startAR);
 xrExit.addEventListener('click',()=>{ xr.session?.end(); });
 $('xrClear').addEventListener('click',xrClearPins);
-// Натискання на кнопки поверх AR не повинне ставити мітку
 ['xrExit','xrClear'].forEach(id=>$(id).addEventListener('beforexrselect',e=>e.preventDefault()));
 
-// ══════════════════════════════════════════════════════
-// AUGMENTATION — 6 варіантів кожного зразка (ознаки рахуються одразу при захопленні)
-// ══════════════════════════════════════════════════════
+// ── AUGMENTATION ──
 const AUG=224;
 const AUG_OPS=[
   ['дзеркало',  x=>{ x.translate(AUG,0); x.scale(-1,1); }],
   ['світліше',  x=>{ x.filter='brightness(1.35) contrast(1.1)'; }],
   ['темніше',   x=>{ x.filter='brightness(0.7)'; }],
-  ['масштаб',   null],   // центральний кроп 80%
+  ['масштаб',   null],
   ['поворот',   x=>{ x.translate(AUG/2,AUG/2); x.rotate(0.18); x.scale(1.18,1.18); x.translate(-AUG/2,-AUG/2); }],
   ['колір',     x=>{ x.filter='saturate(0.45) hue-rotate(18deg)'; }],
 ];
@@ -2039,15 +1925,12 @@ function augmentViews(src){
   });
 }
 
-// ══════════════════════════════════════════════════════
-// DATASET CAPTURE (кроп YOLO-об'єкта + ознаки MobileNet кешуються одразу)
-// ══════════════════════════════════════════════════════
+// ── DATASET CAPTURE ──
 btnCapture.addEventListener('click',async()=>{
   if(!state.lastFrame){ log('Спершу запустіть камеру або завантажте фото','warn'); return; }
   if(!state.mobilenet){ log('MobileNet не завантажений','err'); return; }
   const label=classLabel.value.trim()||'object';
   const src=state.lastFrame;
-  // Приціл: об'єкт YOLO під центром кадру, інакше — центральний квадрат (так само, як вікна пошуку)
   const det=state.cropMode?aimDet(state.lastDets,src):null;
   const crop=det?cropCanvas(src,det.xyxy,0.05)
             :state.cropMode?cropCanvas(src,centerBox(src))
@@ -2058,9 +1941,7 @@ btnCapture.addEventListener('click',async()=>{
   th.getContext('2d').drawImage(crop,0,0,th.width,th.height);
 
   const feat=embedCanvases([crop]);
-  const augFeats=state.augment?embedCanvases(augmentViews(crop)):null;   // [6,D]
-  // Негативи «фон»: інші об'єкти YOLO та випадкові ділянки того самого кадру поза прицілом.
-  // З ними модель вчиться відповідати «це не моє», а не впихати склянку в «Іграшку».
+  const augFeats=state.augment?embedCanvases(augmentViews(crop)):null;
   const aimBox=det?det.xyxy:state.cropMode?centerBox(src):null;
   const negCrops=aimBox?negativeCrops(src,aimBox,state.lastDets):[];
   const negFeats=negCrops.length?embedCanvases(negCrops):null;
@@ -2072,7 +1953,6 @@ btnCapture.addEventListener('click',async()=>{
   if(state.onlineTrain && canTrain()) trainClassifier({epochs:ONLINE_EPOCHS,online:true});
 });
 
-// Негативні кропи: YOLO-об'єкти, що не перетинаються з прицілом, + випадкові вікна пошуку
 function negativeCrops(src,aimBox,dets){
   const out=[];
   for(const d of dets){
@@ -2087,7 +1967,6 @@ function negativeCrops(src,aimBox,dets){
   return out;
 }
 function hasNegatives(){ return state.dataset.some(d=>d.negFeats); }
-// 1 клас + фон — теж модель («моє / не моє»); інакше потрібно ≥2 класи
 function canTrain(){ const n=datasetClasses().length; return n>=2 || (n>=1 && hasNegatives()); }
 
 function datasetClasses(){ return [...new Set(state.dataset.map(d=>d.label))].sort(); }
@@ -2128,9 +2007,7 @@ btnClearDs.addEventListener('click',()=>{
   classResult.textContent='Датасет очищено'; log('Датасет очищено');
 });
 
-// ══════════════════════════════════════════════════════
-// METRICS: графік loss/acc + матриця плутанини
-// ══════════════════════════════════════════════════════
+// ── METRICS ──
 function resetHistory(){ state.history={loss:[],acc:[],val_loss:[],val_acc:[]}; }
 function pushHistory(logs){
   const h=state.history;
@@ -2151,7 +2028,6 @@ function drawMetricsChart(xLabel){
   const lossMax=Math.max(0.1,...h.loss,...h.val_loss.filter(v=>v!=null));
   const px=i=>pad.l+(n===1?0:(i/(n-1))*(W-pad.l-pad.r));
   const py=(v,max)=>pad.t+(1-v/max)*(H-pad.t-pad.b);
-  // сітка
   x.strokeStyle='#23272e'; x.lineWidth=1;
   for(let g=0;g<=4;g++){ const y=pad.t+g*(H-pad.t-pad.b)/4; x.beginPath(); x.moveTo(pad.l,y); x.lineTo(W-pad.r,y); x.stroke(); }
   x.fillText('100%',0,pad.t+6); x.fillText('0',14,H-pad.b+4);
@@ -2168,7 +2044,6 @@ function drawMetricsChart(xLabel){
   line(h.val_acc,1,'#c084fc',true);
 }
 
-// Матриця плутанини: рядки — справжній клас, стовпці — передбачений (+ «невідомо» нижче порогу)
 async function computeConfusion(items,title){
   if(!items.length||!state.classifierReady) return;
   const classes=state.classNames, nc=classes.length, thr=unknownThr();
@@ -2179,7 +2054,7 @@ async function computeConfusion(items,title){
   items.forEach((d,i)=>{
     const t=classes.indexOf(d.label); if(t<0) return;
     const row=probs[i]; let p=0; row.forEach((v,j)=>{ if(v>row[p]) p=j; });
-    const col=(p>=nc||row[p]<thr)?nc:p;          // фон або нижче порогу → «?»
+    const col=(p>=nc||row[p]<thr)?nc:p;
     M[t][col]++;
     if(col===t) correct++; if(col===nc) unknown++;
   });
@@ -2199,7 +2074,6 @@ async function computeConfusion(items,title){
   return +accTxt;
 }
 
-// Стратифікований поділ: ~20% кожного класу (якщо в класі ≥4 зразки) — у валідацію
 function splitDataset(items,classes,valFrac=0.2){
   const train=[], val=[];
   classes.forEach(c=>{
@@ -2210,7 +2084,6 @@ function splitDataset(items,classes,valFrac=0.2){
   return {train,val};
 }
 
-// X/Y з датасету; аугментовані ознаки — лише для навчальної частини
 function buildXY(items,classes,withAug,withNeg,depth){
   return tf.tidy(()=>{
     const xs=[], ys=[], bg=classes.length;
@@ -2224,9 +2097,7 @@ function buildXY(items,classes,withAug,withNeg,depth){
   });
 }
 
-// ══════════════════════════════════════════════════════
-// TRAIN TF.JS CLASSIFIER (CNN transfer learning: MobileNet → Dense head)
-// ══════════════════════════════════════════════════════
+// ── TRAIN TF.JS CLASSIFIER ──
 function buildClassifier(dim,nc,lr){
   const m=tf.sequential();
   m.add(tf.layers.dense({inputShape:[dim],units:128,activation:'relu',kernelRegularizer:tf.regularizers.l2({l2:1e-4})}));
@@ -2241,7 +2112,7 @@ async function trainClassifier({epochs,online=false}){
   const classes=datasetClasses();
   if(!canTrain()) return;
   const useBg=hasNegatives();
-  const units=classes.length+(useBg?1:0);       // останній вихід — прихований клас «фон»
+  const units=classes.length+(useBg?1:0);
   state.training=true; updateTrainBtn();
   const lr=currentLR();
   let tr=null, va=null;
@@ -2250,9 +2121,8 @@ async function trainClassifier({epochs,online=false}){
     const same=state.classifier && classes.join('\u0001')===state.classNames.join('\u0001')
                && state.classifier.inputs[0].shape[1]===dim
                && state.classifier.outputs[0].shape[1]===units;
-    // Повне навчання — з нуля; online — донавчання існуючої моделі (якщо набір класів не змінився)
     if(!online || !same){
-      if(online) epochs=Math.max(epochs,15);   // нова голова (новий клас) — більше епох
+      if(online) epochs=Math.max(epochs,15);
       state.classifierReady=false;
       state.trackLabels.clear(); win.hits.clear();
       state.classifier?.dispose();
@@ -2261,7 +2131,6 @@ async function trainClassifier({epochs,online=false}){
       resetHistory();
     }
 
-    // Повне навчання: відкладаємо валідаційну вибірку. Online: вчимося на всьому.
     const {train,val}=online?{train:state.dataset,val:[]}:splitDataset(state.dataset,classes);
     const useAug=state.augment;
     tr=buildXY(train,classes,useAug,useBg,units);
@@ -2298,7 +2167,6 @@ async function trainClassifier({epochs,online=false}){
     const acc=((lastLogs?.acc??lastLogs?.accuracy??0)*100).toFixed(1);
     const vaccRaw=lastLogs?.val_acc??lastLogs?.val_accuracy;
     const vacc=vaccRaw!=null?(vaccRaw*100).toFixed(1):null;
-    // Матриця плутанини — на валідації, якщо вона є; інакше на навчальних (чесно підписуємо)
     const cmAcc=await computeConfusion(val.length?val:state.dataset, val.length?'Валідація':'Навчальні дані');
     $('metricsSummary').innerHTML=`train acc <b>${acc}%</b>`+(vacc!=null?` · val acc <b style="color:#c084fc">${vacc}%</b>`:'')+
       ` · ${state.dataset.length} зр., ${classes.length} кл.`;
@@ -2349,7 +2217,6 @@ async function liveClassify(src,det){
   finally{ feats?.dispose(); liveBusy=false; }
 }
 
-// ── Save / Load (IndexedDB + файли; назви класів зберігаються окремо) ──
 btnSaveModel.addEventListener('click',async()=>{
   if(!state.classifier) return;
   try{
@@ -2387,18 +2254,14 @@ btnLoadModel.addEventListener('click',async()=>{
   }catch(e){ log(`Завантаження моделі: ${e.message}`,'err'); }
 });
 
-// ══════════════════════════════════════════════════════
-// TRACK BUTTONS
-// ══════════════════════════════════════════════════════
+// ── TRACK BUTTONS ──
 $('btnClearTrails').addEventListener('click',()=>{
   state.tracks.forEach(tr=>tr.trail=tr.trail.slice(-1));
   trCtx.clearRect(0,0,trailC.width,trailC.height);
 });
 $('btnResetTracker').addEventListener('click',()=>{ resetTracker(); log('Трекер скинуто'); });
 
-// ══════════════════════════════════════════════════════
-// INIT
-// ══════════════════════════════════════════════════════
+// ── INIT ──
 window.addEventListener('pagehide',stopSources);
 log('Ініціалізація…','warn');
 if(typeof ort==='undefined'){ log('onnxruntime-web не завантажився (CDN)','err'); setStatus('Помилка','error'); }
@@ -2406,8 +2269,7 @@ else loadONNX();
 if(typeof tf==='undefined'||typeof mobilenet==='undefined'){ log('TF.js / MobileNet не завантажились (CDN)','warn'); state.tfReady=true; checkReady(); }
 else loadTF();
 </script>
-<!-- Офіційна збірка OpenCV.js 4.11 (з docs.opencv.org), перепакована в npm.
-     Підключається ПІСЛЯ основного скрипта, щоб onCvLoaded/onCvError вже існували. -->
+<!-- OpenCV.js -->
 <script async crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.11.0-release.1/dist/opencv.js" onload="onCvLoaded()" onerror="onCvError()"></script>
 </body>
 </html>
