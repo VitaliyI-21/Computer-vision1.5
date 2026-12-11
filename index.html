@@ -253,7 +253,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 14px;height
     <div class="sb-sec">
       <h3>Моя модель</h3>
       <div class="toggle-row"><label>Застосувати до детекцій</label><button class="toggle" id="togCustom" aria-label="Застосувати власну модель"></button></div>
-      <div class="ctrl-row" style="margin-top:8px"><label for="unkS">Поріг «невідомо»</label><span id="unkV">0.60</span></div>
+      <div class="ctrl-row" style="margin-top:8px"><label for="unkS">Мін. впевненість моєї моделі</label><span id="unkV">0.60</span></div>
       <input type="range" id="unkS" min="30" max="95" value="60">
       <div class="ctrl-row"><label for="simS">Мін. схожість із зразками</label><span id="simV">0.60</span></div>
       <input type="range" id="simS" min="30" max="95" value="60">
@@ -2071,7 +2071,7 @@ async function computeConfusion(items,title){
     if(col===t) correct++; if(col===nc) unknown++;
   });
   const short=s=>esc(s.length>7?s.slice(0,6)+'…':s);
-  let html=`<table class="cm"><tr><th title="справжній \\ передбачений">✓\\→</th>${classes.map(c=>`<th title="${esc(c)}">${short(c)}</th>`).join('')}<th title="фон або нижче порогу">?</th></tr>`;
+  let html=`<table class="cm"><tr><th title="справжній \\ передбачений">✓\\→</th>${classes.map(c=>`<th title="${esc(c)}">${short(c)}</th>`).join('')}<th title="фон / не моє (нижче порогу)">—</th></tr>`;
   M.forEach((row,t)=>{
     const tot=row.reduce((a,b)=>a+b,0)||1;
     html+=`<tr><th title="${esc(classes[t])}">${short(classes[t])}</th>`+row.map((v,j)=>{
@@ -2082,7 +2082,7 @@ async function computeConfusion(items,title){
   });
   html+='</table>';
   const accTxt=(correct/items.length*100).toFixed(1);
-  $('confMatrix').innerHTML=`<div class="note" style="margin-bottom:.2rem">${esc(title)}: точність <b style="color:var(--accent)">${accTxt}%</b> (${correct}/${items.length}), «невідомо»: ${unknown}</div>`+html;
+  $('confMatrix').innerHTML=`<div class="note" style="margin-bottom:.2rem">${esc(title)}: точність <b style="color:var(--accent)">${accTxt}%</b> (${correct}/${items.length}), не моє: ${unknown}</div>`+html;
   return +accTxt;
 }
 
@@ -2192,7 +2192,7 @@ async function trainClassifier({epochs,online=false}){
 
     if(online) tlog(`⚡ online: ${state.dataset.length} зр., ${classes.length} кл. — loss ${lastLogs?.loss.toFixed(3)}, acc ${acc}% (${(performance.now()-t0).toFixed(0)} мс)`);
     else {
-      tlog(`✅ Навчання завершено! ${vacc!=null?`val acc ${vacc}%`:`acc ${acc}%`}${cmAcc!=null?`, точність з порогом «невідомо»: ${cmAcc}%`:''}`);
+      tlog(`✅ Навчання завершено! ${vacc!=null?`val acc ${vacc}%`:`acc ${acc}%`}${cmAcc!=null?`, точність з урахуванням порогів: ${cmAcc}%`:''}`);
       log('Модель натренована ✓ — увімкніть «Моя модель» у вкладці Детекція');
     }
     $('customStatus').innerHTML=`<span style="color:var(--green)">✓ Модель готова (${classes.map(esc).join(', ')}), ${vacc!=null?'val ':''}acc ${vacc??acc}%</span>`;
@@ -2229,7 +2229,7 @@ async function liveClassify(src,det){
     const head=r.bg
       ? `<strong style="color:#94a3b8">фон / не моє</strong> — ${(r.conf*100).toFixed(1)}%`
       : isUnknown(r)
-      ? `<strong style="color:#94a3b8">невідомо</strong> — найближче ${esc(r.name)} ${(r.conf*100).toFixed(1)}%`
+      ? `<strong style="color:#94a3b8">не моє</strong> — буде підписано як у YOLO (найближче ${esc(r.name)} ${(r.conf*100).toFixed(1)}%)`
       : `<strong style="color:var(--accent)">${esc(r.name)}</strong> — ${(r.conf*100).toFixed(1)}%`;
     classResult.innerHTML=`${head}${simLine}<div style="margin-top:6px;font-size:12px">${rows}</div>`;
   }catch(e){ console.warn(e); }
